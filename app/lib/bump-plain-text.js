@@ -4,6 +4,7 @@ const semverRegex =
 
 // const combineRegexp = require("./regexp-escape-combine");
 import combineRegexp from "./regexp-escape-combine.js";
+import { isEmptyPrefix } from "./normalize-prefixes.js";
 /**
  * The set of semver-containing patterns which will be updated to the new version
  * the `<SEMVER>` token will be replaced with the current version string
@@ -22,11 +23,14 @@ export default function (data, version, config) {
     /^(\s*"Project-Id-Version:[^"\n]*?\s)(<SEMVER>)/gim, // gettext PO/POT header
   ];
 
-  config.prefixes.forEach((prefix) => {
+  for (const prefix of config.prefixes || []) {
+    if (isEmptyPrefix(prefix)) {
+      continue;
+    }
     // Prefixes can be RegExps or Strings, so roundtrip it to a RegExp again, then concat the source
     const prefixRegex = new RegExp(prefix);
     patterns.push(new RegExp(`(${prefixRegex.source})(<SEMVER>)`, "gim"));
-  });
+  }
 
   const oldVersionsRegex = combineRegexp(oldVersions);
 

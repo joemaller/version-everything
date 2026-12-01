@@ -9,6 +9,7 @@ import { readPackageUp } from "read-package-up";
 import versionEverything from "../index.js";
 import updateFile from "../app/update-file.js";
 import log from "../app/lib/log-init.js";
+import { EMPTY_PREFIX_WARNING } from "../app/lib/normalize-prefixes.js";
 
 /**
  * utility vars for checking arguments sent to updateFile
@@ -103,6 +104,47 @@ describe("Index file tests", () => {
     const prefixes = ["prefix2:"];
     versionEverything({ files, prefix, prefixes });
     expect(options.prefixes.sort()).toEqual([prefix, ...prefixes].sort());
+  });
+
+  test("wrap a bare regexp prefix", () => {
+    const files = ["README.md"];
+    const prefix = /namespace\/img:/;
+    versionEverything({ files, prefix });
+    expect(options.prefixes).toEqual([prefix]);
+    expect(options.prefix).toBeUndefined();
+  });
+
+  test("wrap a bare regexp prefixes value", () => {
+    const files = ["README.md"];
+    const prefixes = /namespace\/img:/;
+    versionEverything({ files, prefixes });
+    expect(options.prefixes).toEqual([prefixes]);
+  });
+
+  test.each([
+    ["string prefix", { prefix: "" }],
+    ["string prefixes", { prefixes: "" }],
+    ["array prefix", { prefix: [""] }],
+    ["array prefixes", { prefixes: [""] }],
+  ])("drop empty %s", (_label, input) => {
+    versionEverything({ files: ["README.md"], ...input });
+    expect(options.prefixes).toEqual([]);
+    expect(options.prefix).toBeUndefined();
+    expect(consoleMock).toHaveBeenCalledWith(EMPTY_PREFIX_WARNING);
+  });
+
+  test("drop empty entries and keep real prefixes in order", () => {
+    const files = ["README.md"];
+    versionEverything({
+      files,
+      prefix: ["", "prefix1:"],
+      prefixes: ["prefix2:", new RegExp(""), " "],
+    });
+    expect(options.prefixes).toEqual(["prefix1:", "prefix2:", " "]);
+    const warnings = consoleMock.mock.calls.filter(
+      (call) => call[0] === EMPTY_PREFIX_WARNING,
+    );
+    expect(warnings).toHaveLength(1);
   });
 
   test("no files", () => {

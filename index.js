@@ -6,6 +6,7 @@ import { readPackageUpSync } from "read-package-up";
 import semver from "semver";
 import getPackageJson from "./app/get-package-json.js";
 import logInit from "./app/lib/log-init.js";
+import normalizePrefixes from "./app/lib/normalize-prefixes.js";
 import updateFile from "./app/update-file.js";
 
 /**
@@ -24,8 +25,8 @@ import updateFile from "./app/update-file.js";
  * @property {string} [packageJson] Path to a package.json file
  * @property {string} [version] Explicit version string
  * @property {string | string[]} [files] Files or globs to update
- * @property {string | string[]} [prefix] Version prefix or prefixes
- * @property {string | string[]} [prefixes] Version prefix or prefixes
+ * @property {string | RegExp | (string | RegExp)[]} [prefix] Version prefix or prefixes
+ * @property {string | RegExp | (string | RegExp)[]} [prefixes] Version prefix or prefixes
  * @property {boolean} [quiet] Suppress logging
  * @property {object} [json] JSON formatting options
  * @property {object} [xml] XML formatting options
@@ -84,18 +85,8 @@ export default function (args = {}) {
   log(`Current version is "${packageJson.version}"`);
 
   // TODO: Default empty array could be provided by a default-config file
-  options.prefixes = options?.prefixes || [];
-  if (typeof options.prefixes === "string") {
-    options.prefixes = [options.prefixes];
-  }
-
-  if (options.prefix) {
-    if (typeof options.prefix === "string") {
-      options.prefix = [options.prefix];
-    }
-    options.prefixes = [...options.prefix, ...options.prefixes];
-    delete options.prefix;
-  }
+  options.prefixes = normalizePrefixes(options, log);
+  delete options.prefix;
 
   /**
    * Expand any glob patterns in the files list. Plain filenames pass through

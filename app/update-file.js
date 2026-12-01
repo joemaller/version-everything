@@ -7,6 +7,7 @@ import chalk from "chalk";
 import isPlainObject from "lodash.isplainobject";
 
 import logInit from "./lib/log-init.js";
+import normalizePrefixes from "./lib/normalize-prefixes.js";
 
 import bumpPlainText from "./lib/bump-plain-text.js";
 import bumpJSON from "./lib/bump-json.js";
@@ -83,6 +84,8 @@ const getConfig = (file, version, options) => {
   config.json = { ...defaultOptions.json, ...options.json };
   config.xml = { ...defaultOptions.xml, ...options.xml };
   config.yaml = { ...defaultOptions.yaml, ...options.yaml };
+  config.prefixes = normalizePrefixes(config, logInit(config.quiet));
+  delete config.prefix;
 
   return config;
 };

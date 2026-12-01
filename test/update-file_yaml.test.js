@@ -102,4 +102,14 @@ describe("YAML files", () => {
     expect(yamlData).toHaveProperty("version", newVersion);
     expect(data).toMatch(`Version: ${newVersion}`);
   });
+
+  test("empty prefix updates the version field and leaves the comment", async () => {
+    const file = "comment-and-attribute.yml";
+    await updateFile(file, newVersion, { quiet: true, prefixes: [""] });
+    const data = await fs.readFile(file, "utf8");
+    const yamlData = YAML.parse(data);
+    expect(yamlData).toHaveProperty("version", newVersion);
+    expect(data).toMatch("Version: 1.2.3");
+    expect(data).not.toMatch(`Version: ${newVersion}`);
+  });
 });

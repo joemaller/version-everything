@@ -169,6 +169,40 @@ describe("Update prefixed versions", () => {
     );
   });
 
+  test("empty prefix leaves unrelated versions in place", async () => {
+    const file = "readme-with-docker-image-tag.md";
+    const messages = [];
+    console.log = (...args) => messages.push(args.map(String).join(" "));
+    const result = await updateFile(file, newVersion, {
+      prefixes: [""],
+    });
+    expect(messages.join("\n")).toMatch("Ignoring empty prefix");
+    expect(result.data).toMatch("namespace/image-name:4.2.1");
+    expect(result.data).toMatch("namespace/image-name:33.44.55");
+    expect(result.data).toMatch("namespace/image-name:8.7.6");
+  });
+
+  test("quiet suppresses the empty prefix warning", async () => {
+    const file = "readme-with-docker-image-tag.md";
+    const messages = [];
+    console.log = (...args) => messages.push(args.map(String).join(" "));
+    await updateFile(file, newVersion, {
+      quiet: true,
+      prefix: [""],
+    });
+    expect(messages).toEqual([]);
+  });
+
+  test("drops empty entries and still applies real prefixes", async () => {
+    const file = "prefix-patterns.md";
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["", "namespace-\\d+/img:"],
+    });
+    expect(result.data).toMatch(`namespace-11/img:${newVersion}`);
+    expect(result.data).toMatch("namespace/img:0.0.1");
+  });
+
   test("Update prefixed version in plist files as plain text", async () => {
     const file = "prefix.plist";
     const { data, oldVersion } = await updateFile(file, newVersion, {

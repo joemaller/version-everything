@@ -74,9 +74,9 @@ _Notes:_ Colons are optional. Simple v-prefixed, [git-tag](https://git-scm.com/b
 
 #### Additional Prefixes
 
-Additional string or RegExp patterns can be added to the list of default patterns and will match against plain text files. When prefixes are specified, structured data files will be processed first as plain text, then again as structured data if no versions are found.
+Additional string or RegExp patterns can be added to the list of default patterns and will match against plain text files. `prefix` and `prefixes` accept a string, a RegExp, or a mixed array of either. Empty strings are ignored.
 
-If a structured data file contains a comment and a version attribute, including an empty prefix will update both. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
+When any prefix remains, structured data files are processed first as plain text, then again as structured data if no versions are found. That plain-text pass includes the default patterns (`Version:`, end-of-line `v1.2.3`, `@version`, Dockerfile `LABEL`, and gettext `Project-Id-Version`). A prefix that matches nothing still enables the pass, which updates a comment such as `# Version: 1.2.3` alongside the version field. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
 
 ### version-everything config files
 
@@ -154,7 +154,7 @@ The following additional flags map to version-everything settings. Run `version-
 
 - `-n`, `--dry-run`<br> Runs the command without modifying any files.
 - `-q`, `--quiet`<br> Run the command silently, without showing update messages.
-- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against. When file names follow the prefixes, end the prefix list with `--`.
+- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against. Empty strings are ignored. When file names follow the prefixes, end the prefix list with `--`.
 
 #### Conflicting arguments
 
@@ -197,7 +197,7 @@ A valid SemVer version.
 
 Type: `string|RegExp|[string|RegExp]`
 
-A string, RegExp, or a mixed array of either. Will be added to the list of standard version patterns to be replaced in plain-text files.
+A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaining prefixes are added to the list of standard version patterns replaced in plain-text files. The same value can be passed as `prefixes`.
 
 ##### options.json
 
