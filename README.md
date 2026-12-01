@@ -76,7 +76,7 @@ _Notes:_ Colons are optional. Simple v-prefixed, [git-tag](https://git-scm.com/b
 
 Additional string or RegExp patterns can be added to the list of default patterns and will match against plain text files. `prefix` and `prefixes` accept a string, a RegExp, or a mixed array of either. Empty strings are ignored.
 
-When any prefix remains, structured data files are processed first as plain text, then again as structured data if no versions are found. That plain-text pass includes the default patterns (`Version:`, end-of-line `v1.2.3`, `@version`, Dockerfile `LABEL`, and gettext `Project-Id-Version`). A prefix that matches nothing still enables the pass, which updates a comment such as `# Version: 1.2.3` alongside the version field. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
+When any prefix remains, structured data files are processed first as plain text, and structured version updates only run if that plain-text pass finds no matches. That pass also includes the default patterns (`Version:`, end-of-line `v1.2.3`, `@version`, Dockerfile `LABEL`, and gettext `Project-Id-Version`), so any non-empty prefix enables them—for example, updating both a `# Version: 1.2.3` comment and an unquoted `version: 1.2.3` line in YAML. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
 
 ### version-everything config files
 
