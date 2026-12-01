@@ -8,7 +8,7 @@ Use npm to version all kinds of projects, not just JavaScript
 [![codecov](https://codecov.io/gh/joemaller/version-everything/graph/badge.svg?token=YeSK4SK8rr)](https://codecov.io/gh/joemaller/version-everything)
 [![Coverage Status](https://coveralls.io/repos/github/joemaller/version-everything/badge.svg)](https://coveralls.io/github/joemaller/version-everything)
 [![Maintainability](https://qlty.sh/gh/joemaller/projects/version-everything/maintainability.svg)](https://qlty.sh/gh/joemaller/projects/version-everything)
-[![styled with prettier](https://img.shields.io/badge/styled_with-prettier-ff69b4.svg)](https://prettier.io)
+[![formatted with biome](https://img.shields.io/badge/formatted_with-biome-60a5fa.svg)](https://biomejs.dev)
 
 Synchronize versions from package.json into additional text or structured data files. When called from npm's **version** script, all versioned files in a project will be updated and committed with a single command.
 
@@ -16,15 +16,18 @@ Synchronize versions from package.json into additional text or structured data f
     npm install --save-dev version-everything
 ```
 
+Node.js 24 or newer is required.
+
 ## How to version everything
 
 There are several ways version-everything can be used, the only requirement is an array of files to synchronize versions into. The files can be text (php, css, markdown, whatever) or structured data (JSON, YAML, XML or plists).
 
-The file list is an array specified in one of the following forms, in order of precedence:
+The file list is an array, taken from the first of these that is set:
 
 1. Command line arguments
-2. `files` key in a **version-everything.config.js** file
-3. `version-everything.files` key in the parent project's **package.json** file
+2. The config [cosmiconfig](https://www.npmjs.com/package/cosmiconfig) finds for `version-everything`
+
+Cosmiconfig checks the project directory and stops at the first config. A `version-everything` key in **package.json** is checked before **version-everything.config.js**, **.version-everythingrc**, and the other filenames it loads, so a config file does not override that key when both are present.
 
 File lists may include glob patterns like `src/**/block.json`. Patterns are matched relative to the current working directory.
 
@@ -73,7 +76,7 @@ _Notes:_ Colons are optional. Simple v-prefixed, [git-tag](https://git-scm.com/b
 
 Additional string or RegExp patterns can be added to the list of default patterns and will match against plain text files. When prefixes are specified, structured data files will be processed first as plain text, then again as structured data if no versions are found.
 
-If a stuctured data file contains a comment and a version attribute, including an empty prefix will update both. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
+If a structured data file contains a comment and a version attribute, including an empty prefix will update both. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
 
 ### version-everything config files
 
@@ -128,7 +131,7 @@ Apple's plist files are parsed independently from standard XML. A `Version` key 
 Version-everything can be used like any other esm Node module. The version string will be pulled from package.json and should be treated as a global constant or envvar.
 
 ```js
-import versionEverything from "./index.js";
+import versionEverything from "version-everything";
 
 versionEverything({ files: ["README.md", "file.json"], json: { space: 4 } });
 ```
@@ -149,9 +152,9 @@ The following additional flags map to version-everything settings. Run `version-
 
 - `-p`, `--package-json` `<path to package.json file>`<br>Loads a specific package.json file. When present, this will also be used as the starting location for Cosmiconfig.
 
-- `n`, `--dry-run`<br> Runs the command without modifying any files.
-- `q`, `--quiet`<br> Run the command silently, without showing update messages.
-- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against.
+- `-n`, `--dry-run`<br> Runs the command without modifying any files.
+- `-q`, `--quiet`<br> Run the command silently, without showing update messages.
+- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against. When file names follow the prefixes, end the prefix list with `--`.
 
 #### Conflicting arguments
 
@@ -221,7 +224,7 @@ XML files are read and written with [fast-xml-parser][]. The `xml` object accept
 - **`keys`** – Attributes to update, see [Replacing xml attribute values](#replacing-xml-attribute-values).
 - **`spaces`** – Indentation, either a number of spaces or a string such as `"\t"`. Default: `2`.
 - **`parser`** – Options passed to fast-xml-parser's [`XMLParser`][fxp parser options].
-- **`builder`** – Options passed to fast-xml-parser's [`XMLBuilder`][fxp builder options].
+- **`builder`** – Options passed to [`XMLBuilder`][fxp builder options]. fast-xml-parser writes XML with [fast-xml-builder][], which is where these options are documented.
 
 Default XML Options:
 
@@ -247,7 +250,7 @@ Before version 1.0, XML files were processed with [xml-js][], and the `xml` obje
 | `indentCdata`               | Remove it. CDATA sections between elements are always placed on their own indented line, which matches the old default.                   |
 | `fullTagEmptyElement: true` | `builder: { suppressEmptyNode: false }`                                                                                                   |
 | `spaces: 0` (single line)   | `builder: { format: false }`                                                                                                              |
-| Any other xml-js option     | Remove it. Check the fast-xml-parser [`XMLParser`][fxp parser options] and [`XMLBuilder`][fxp builder options] options for an equivalent. |
+| Any other xml-js option     | Remove it. Check the fast-xml-parser [`XMLParser`][fxp parser options] options and the [fast-xml-builder][fxp builder options] options for an equivalent. |
 
 Changes to XML output:
 
@@ -280,17 +283,15 @@ Default YAML Options:
 
 Enabling `push.followTags` in Git's global config is highly recommended: `git config --global push.followTags true`
 
-[webpack]: https://webpack.github.io/docs/configuration.html
-[eslint]: http://eslint.org/docs/user-guide/configuring#configuration-file-formats
 [xml-js]: https://www.npmjs.com/package/xml-js
 [fast-xml-parser]: https://www.npmjs.com/package/fast-xml-parser
+[fast-xml-builder]: https://github.com/NaturalIntelligence/fast-xml-builder
 [fxp parser options]: https://github.com/NaturalIntelligence/fast-xml-parser/blob/master/docs/v4%2C%20v5/2.XMLparseOptions.md
-[fxp builder options]: https://github.com/NaturalIntelligence/fast-xml-parser/blob/master/docs/v4%2C%20v5/3.XMLBuilder.md
-[jsondocs]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON
+[fxp builder options]: https://github.com/NaturalIntelligence/fast-xml-builder/blob/main/docs/Builder_v1.md
 [jsonparse]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse
 [stringify]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
-[reviver]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse#Using_the_reviver_parameter
-[replacer]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#The_replacer_parameter
+[reviver]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse#using_the_reviver_parameter
+[replacer]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#the_replacer_parameter
 [yaml]: https://www.npmjs.com/package/yaml
 [yaml options]: https://eemeli.org/yaml/#options
 [npm18795]: https://github.com/npm/npm/issues/18795

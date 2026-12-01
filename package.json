@@ -22,6 +22,11 @@
   "bin": {
     "version-everything": "cli.js"
   },
+  "files": [
+    "app/",
+    "cli.js",
+    "index.js"
+  ],
   "scripts": {
     "test": "vitest",
     "version": "node cli.js README.md && git add -u"
