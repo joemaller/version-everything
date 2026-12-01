@@ -24,10 +24,9 @@
   },
   "scripts": {
     "test": "vitest",
-    "version": "node cli.js README.md && auto-changelog && git add -u"
+    "version": "node cli.js README.md && git add -u"
   },
   "dependencies": {
-    "auto-changelog": "^2.7.0",
     "chalk": "^6.0.1",
     "cosmiconfig": "^10.0.1",
     "escape-string-regexp": "^5.0.0",
@@ -51,8 +50,7 @@
   "engines": {
     "node": ">=24"
   },
-  "auto-changelog": {
-    "package": true,
-    "backfillLimit": 7
+  "allowScripts": {
+    "fsevents@2.3.3": true
   }
 }
