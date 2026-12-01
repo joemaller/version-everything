@@ -295,6 +295,49 @@ describe("XML files", () => {
       );
     });
 
+    test("throws when no root element is found", async () => {
+      const bumpXML = (await import("../app/lib/bump-xml.js")).default;
+      const dropRoot = {
+        xml: { parser: { updateTag: (tag) => (tag === "root" ? false : tag) } },
+        prefixes: [],
+      };
+      expect(() =>
+        bumpXML(`<?xml version="1.0"?>\n<root/>`, newVersion, dropRoot)
+      ).toThrow("Invalid XML: No root element found.");
+
+      const namelessNode = {
+        xml: { parser: { updateTag: () => ":@" } },
+        prefixes: [],
+      };
+      expect(() => bumpXML("<root/>", newVersion, namelessNode)).toThrow(
+        "Invalid XML: No root element found."
+      );
+    });
+
+    test("works when xml config is omitted", async () => {
+      const bumpXML = (await import("../app/lib/bump-xml.js")).default;
+      const result = bumpXML(
+        "<root><version>1.0.0</version></root>",
+        newVersion,
+        { prefixes: [] }
+      );
+      expect(result.oldVersion).toBe("1.0.0");
+      expect(result.data).toMatch(`<version>${newVersion}</version>`);
+    });
+
+    test("handles a CDATA node with no text child", async () => {
+      const { actual } = await bump(
+        `<root><empty/><version>1.0.0</version></root>`,
+        {
+          xml: {
+            parser: { updateTag: (tag) => (tag === "empty" ? "#cdata" : tag) },
+          },
+        }
+      );
+      expect(actual).toMatch("<![CDATA[]]>");
+      expect(actual).toMatch(`<version>${newVersion}</version>`);
+    });
+
     test("indents with a number of spaces", async () => {
       const { actual } = await bump(`<root><version>1.0.0</version></root>`, {
         xml: { spaces: 4 },
