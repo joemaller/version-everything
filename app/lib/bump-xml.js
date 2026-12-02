@@ -208,12 +208,28 @@ export default (data, version, config) => {
 
     if (nodeName(child) === "version") {
       hasVersion = true;
-      const textNodes = child.version.filter((n) => TEXT in n);
-      if (textNodes.length) {
-        textNodes.forEach((n) => {
-          oldVersion = String(n[TEXT]).trim();
-          n[TEXT] = version;
-        });
+      const isCharacterData = (node) => TEXT in node || CDATA in node;
+      const first = child.version.find(isCharacterData);
+      if (first) {
+        // Comments may split the old version into multiple character nodes.
+        // Replace their combined value once, using the first node's form.
+        oldVersion = child.version
+          .filter(isCharacterData)
+          .map((node) =>
+            CDATA in node
+              ? (node[CDATA].find((part) => TEXT in part)?.[TEXT] ?? "")
+              : node[TEXT],
+          )
+          .join("")
+          .trim();
+        child.version = child.version.filter(
+          (node) => !isCharacterData(node) || node === first,
+        );
+        if (CDATA in first) {
+          first[CDATA] = [{ [TEXT]: version }];
+        } else {
+          first[TEXT] = version;
+        }
       } else {
         child.version.unshift({ [TEXT]: version });
       }
