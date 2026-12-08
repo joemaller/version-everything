@@ -80,7 +80,7 @@ export default function (args = {}) {
 
   const version = semver.clean(args.version || packageJson.version || "");
   if (!version) {
-    throw "No valid SemVer version string found.";
+    throw new Error("No valid SemVer version string found.");
   }
   log(`Current version is "${packageJson.version}"`);
 
