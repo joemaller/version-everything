@@ -69,9 +69,16 @@ describe("YAML files", () => {
 
   test("empty yaml file show throw", async () => {
     const file = "empty.yml";
-    await expect(updateFile(file, newVersion, { quiet: true })).rejects.toThrow(
-      "YAML.parse() returned null",
-    );
+    let caught;
+    try {
+      await updateFile(file, newVersion, { quiet: true });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught).toMatchObject({
+      message: "YAML.parse() returned null",
+    });
   });
 
   test("invalid yaml should throw", async () => {
