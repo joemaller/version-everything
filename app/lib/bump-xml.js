@@ -1,6 +1,6 @@
 // @ts-check
 
-import { XMLParser, XMLBuilder, XMLValidator } from "fast-xml-parser";
+import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 
 import bumpPlainText from "./bump-plain-text.js";
 import logInit from "./log-init.js";

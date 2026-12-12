@@ -1,12 +1,12 @@
 // @ts-check
-import path from "path";
+import path from "node:path";
 
 const parseArgs = (yargsObject = { _: [] }) => {
   if (yargsObject.v) {
     return false;
   }
 
-  let config = {};
+  const config = {};
 
   if (yargsObject.packageJson) {
     config.packageJson = path.resolve(yargsObject.packageJson);

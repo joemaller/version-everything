@@ -1,9 +1,8 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
-import versionEverything from "../index.js";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import parseArgs from "../app/parse-args.js";
+import versionEverything from "../index.js";
 
 const args = "parseArgs args";
 vi.mock("../index.js");

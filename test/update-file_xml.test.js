@@ -1,13 +1,11 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
 import fs from "fs-extra";
-
-import tmpFixture from "./lib/tmp-fixture.js";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import updateFile from "../app/update-file.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
-let newVersion = "3.14.1592";
+const newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
@@ -41,7 +39,7 @@ describe("XML files", () => {
 
   test("should increment the root-level version attribute in an xml file", async () => {
     const file = "file.xml";
-    const result = await updateFile(file, newVersion, { quiet: true });
+    await updateFile(file, newVersion, { quiet: true });
     const actual = await fs.readFile(file);
 
     expect(actual.toString()).toMatch(`<version>${newVersion}</version>`);
@@ -107,7 +105,7 @@ describe("XML files", () => {
 
   test("should update a version despite an extra element", async () => {
     const file = "version-with-extra-element.xml";
-    const result = await updateFile(file, newVersion, { quiet: true });
+    await updateFile(file, newVersion, { quiet: true });
     const actual = (await fs.readFile(file)).toString();
     expect(actual).toMatch(`<version>${newVersion}`);
     expect(actual).toMatch(/<extra\s*\/>/);
@@ -115,14 +113,14 @@ describe("XML files", () => {
 
   test("should update version despite a comment existing before root element", async () => {
     const file = "root-comment.xml";
-    const result = await updateFile(file, newVersion, { quiet: true });
+    await updateFile(file, newVersion, { quiet: true });
     const actual = (await fs.readFile(file)).toString();
     expect(actual).toMatch(`<version>${newVersion}`);
   });
 
   test("should add a custom top-level attribute in an xml file when missing", async () => {
     const file = "no-version.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["project-version"] },
     });
@@ -132,7 +130,7 @@ describe("XML files", () => {
 
   test("should set a custom top-level attribute value in an xml file when value is emtpy", async () => {
     const file = "top-level-attribute-empty.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["project-version"] },
     });
@@ -142,7 +140,7 @@ describe("XML files", () => {
 
   test("should increment a custom top-level attribute value in an xml file", async () => {
     const file = "top-level-attribute.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["project-version"] },
     });
@@ -152,7 +150,7 @@ describe("XML files", () => {
 
   test("should increment a custom top-level attribute value in an xml file when key starts with ~", async () => {
     const file = "top-level-attribute.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["~project-version"] },
     });
@@ -162,31 +160,31 @@ describe("XML files", () => {
 
   test("should increment a nested custom attribute in an xml file", async () => {
     const file = "nested-custom-attribute.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["gupdate/app/updatecheck~version"] },
     });
     const actual = (await fs.readFile(file)).toString();
     expect(actual).toMatch(
-      `<updatecheck codebase="https://domain.com/extension.crx" version="${newVersion}"`
+      `<updatecheck codebase="https://domain.com/extension.crx" version="${newVersion}"`,
     );
   });
 
   test("should set custom attribute value in an xml file when attribute has no value", async () => {
     const file = "nested-custom-attribute-no-value.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["gupdate/app/updatecheck~version"] },
     });
     const actual = (await fs.readFile(file)).toString();
     expect(actual).toMatch(
-      `<updatecheck codebase="https://domain.com/extension.crx" version="${newVersion}"`
+      `<updatecheck codebase="https://domain.com/extension.crx" version="${newVersion}"`,
     );
   });
 
   test("should add custom attribute in an xml file when element has no attributes", async () => {
     const file = "nested-custom-attribute-missing.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["gupdate/app/updatecheck~version"] },
     });
@@ -196,7 +194,7 @@ describe("XML files", () => {
 
   test("should add version element when no matching keys found", async () => {
     const file = "nested-custom-attribute.xml";
-    const result = await updateFile(file, newVersion, {
+    await updateFile(file, newVersion, {
       quiet: true,
       xml: { keys: ["some/key~some-attribute"] },
     });
@@ -223,7 +221,7 @@ describe("XML files", () => {
     test("keeps a DOCTYPE declaration", async () => {
       const doctype = '<!DOCTYPE note SYSTEM "Note.dtd">';
       const { actual } = await bump(
-        `<?xml version="1.0"?>\n${doctype}\n<note>\n  <version>1.0.0</version>\n</note>\n`
+        `<?xml version="1.0"?>\n${doctype}\n<note>\n  <version>1.0.0</version>\n</note>\n`,
       );
       expect(actual).toMatch(`?>\n${doctype}\n<note>`);
       expect(actual).toMatch(`<version>${newVersion}</version>`);
@@ -232,7 +230,7 @@ describe("XML files", () => {
     test("keeps a DOCTYPE with an internal subset", async () => {
       const doctype = '<!DOCTYPE note [\n  <!ENTITY who "Tove">\n]>';
       const { actual } = await bump(
-        `<?xml version="1.0"?>\n${doctype}\n<note><to>&who;</to></note>`
+        `<?xml version="1.0"?>\n${doctype}\n<note><to>&who;</to></note>`,
       );
       expect(actual).toMatch(doctype);
       expect(actual).toMatch("<to>&who;</to>");
@@ -241,14 +239,14 @@ describe("XML files", () => {
     test("keeps processing instructions", async () => {
       const pi = '<?xml-stylesheet type="text/xsl" href="style.xsl"?>';
       const { actual } = await bump(
-        `<?xml version="1.0"?>\n${pi}\n<root><version>1.0.0</version></root>`
+        `<?xml version="1.0"?>\n${pi}\n<root><version>1.0.0</version></root>`,
       );
       expect(actual).toMatch(`<?xml version="1.0"?>\n${pi}\n<root>`);
     });
 
     test("does not decode or re-encode entities", async () => {
       const { actual } = await bump(
-        `<root>\n  <version>1.0.0</version>\n  <t>a &amp; b &lt; c</t>\n  <q attr="x &quot;y&quot;"/>\n</root>`
+        `<root>\n  <version>1.0.0</version>\n  <t>a &amp; b &lt; c</t>\n  <q attr="x &quot;y&quot;"/>\n</root>`,
       );
       expect(actual).toMatch("<t>a &amp; b &lt; c</t>");
       expect(actual).toMatch('<q attr="x &quot;y&quot;"/>');
@@ -256,7 +254,7 @@ describe("XML files", () => {
 
     test("keeps values as strings", async () => {
       const { actual } = await bump(
-        `<root><version>1.0</version><n>007</n><b>true</b></root>`
+        `<root><version>1.0</version><n>007</n><b>true</b></root>`,
       );
       expect(actual).toMatch("<n>007</n>");
       expect(actual).toMatch("<b>true</b>");
@@ -272,15 +270,17 @@ describe("XML files", () => {
 
     test("adds a version to an empty root element", async () => {
       const { actual } = await bump(`<?xml version="1.0"?>\n<root/>`);
-      expect(actual).toMatch(`<root>\n  <version>${newVersion}</version>\n</root>`);
+      expect(actual).toMatch(
+        `<root>\n  <version>${newVersion}</version>\n</root>`,
+      );
     });
 
     test("puts CDATA among elements on its own line", async () => {
       const { actual } = await bump(
-        `<root><![CDATA[ Version: 1.0.0 ]]><item/></root>`
+        `<root><![CDATA[ Version: 1.0.0 ]]><item/></root>`,
       );
       expect(actual).toMatch(
-        `<root>\n  <![CDATA[ Version: ${newVersion} ]]>\n  <item/>\n</root>`
+        `<root>\n  <![CDATA[ Version: ${newVersion} ]]>\n  <item/>\n</root>`,
       );
     });
 
@@ -288,10 +288,10 @@ describe("XML files", () => {
       const bumpXML = (await import("../app/lib/bump-xml.js")).default;
       const config = { xml: {}, prefixes: [] };
       expect(() => bumpXML("<root><open></root>", newVersion, config)).toThrow(
-        /Invalid XML/
+        /Invalid XML/,
       );
       expect(() => bumpXML('{"version": "1.0.0"}', newVersion, config)).toThrow(
-        /Invalid XML/
+        /Invalid XML/,
       );
     });
 
@@ -302,7 +302,7 @@ describe("XML files", () => {
         prefixes: [],
       };
       expect(() =>
-        bumpXML(`<?xml version="1.0"?>\n<root/>`, newVersion, dropRoot)
+        bumpXML(`<?xml version="1.0"?>\n<root/>`, newVersion, dropRoot),
       ).toThrow("Invalid XML: No root element found.");
 
       const namelessNode = {
@@ -310,7 +310,7 @@ describe("XML files", () => {
         prefixes: [],
       };
       expect(() => bumpXML("<root/>", newVersion, namelessNode)).toThrow(
-        "Invalid XML: No root element found."
+        "Invalid XML: No root element found.",
       );
     });
 
@@ -319,7 +319,7 @@ describe("XML files", () => {
       const result = bumpXML(
         "<root><version>1.0.0</version></root>",
         newVersion,
-        { prefixes: [] }
+        { prefixes: [] },
       );
       expect(result.oldVersion).toBe("1.0.0");
       expect(result.data).toMatch(`<version>${newVersion}</version>`);
@@ -332,7 +332,7 @@ describe("XML files", () => {
           xml: {
             parser: { updateTag: (tag) => (tag === "empty" ? "#cdata" : tag) },
           },
-        }
+        },
       );
       expect(actual).toMatch("<![CDATA[]]>");
       expect(actual).toMatch(`<version>${newVersion}</version>`);
@@ -355,7 +355,7 @@ describe("XML files", () => {
     test("passes builder options to fast-xml-parser", async () => {
       const { actual } = await bump(
         `<root>\n  <version>1.0.0</version>\n  <empty/>\n</root>`,
-        { xml: { builder: { suppressEmptyNode: false } } }
+        { xml: { builder: { suppressEmptyNode: false } } },
       );
       expect(actual).toMatch("<empty></empty>");
     });
@@ -382,7 +382,7 @@ describe("XML files", () => {
     test("doesn't add a version element when an earlier key matched", async () => {
       const { actual } = await bump(
         `<root a="1.0.0">\n  <child b="1.0.0"/>\n</root>`,
-        { xml: { keys: ["root/child~b", "no/match~here"] } }
+        { xml: { keys: ["root/child~b", "no/match~here"] } },
       );
       expect(actual).toMatch(`<child b="${newVersion}"/>`);
       expect(actual).not.toMatch("<version>");

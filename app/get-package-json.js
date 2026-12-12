@@ -1,7 +1,6 @@
+import path from "node:path";
 import fs from "fs-extra";
-import path from "path";
 import { readPackageUpSync } from "read-package-up";
-import semver from "semver";
 import logInit from "./lib/log-init.js";
 
 /**
@@ -30,19 +29,7 @@ export default (config = {}) => {
     }
   }
 
-  // data.packageJson.version = semver.clean(data.packageJson.version || "");
-
-  // if (data.packageJson.version === null) {
-  //   let relPath = path.relative(process.cwd(), data.path);
-  //   throw new Error(
-  //     `${relPath} does not contain a valid SemVer version string.`
-  //   );
-  // }
-
   log(`Loading ${path.relative(process.cwd(), data.path)}`);
-  // log(`Current version is "${data.packageJson.version}"`);
-
-  // console.log({ data });
 
   return data;
 };

@@ -33,15 +33,15 @@ const argv = yargs(process.argv.slice(2))
   })
   .example(
     "$0 -p b/package.json a/file.txt",
-    "Reads version string from b/package.json and applies it to a/file.txt"
+    "Reads version string from b/package.json and applies it to a/file.txt",
   )
   .example(
     "$0 --prefix 'namespace/foo-img:' -- a/docker-compose.yml",
-    "Matches versions used as tags for docker images like 'namespace/foo-img:1.2.3'. Prefixes should be terminated with '--'."
+    "Matches versions used as tags for docker images like 'namespace/foo-img:1.2.3'. Prefixes should be terminated with '--'.",
   )
   .example(
     "$0 a/docker-compose.yml --prefix 'namespace/foo-img:'",
-    "Prefixes appearing last do not need to be terminated."
+    "Prefixes appearing last do not need to be terminated.",
   )
   .help("help")
   .alias({ help: "h" })

@@ -1,4 +1,3 @@
-// const escapeStringRegexp = require("escape-string-regexp");
 import escapeStringRegexp from "escape-string-regexp";
 
 /**

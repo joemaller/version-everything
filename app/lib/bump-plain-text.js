@@ -2,9 +2,8 @@
 const semverRegex =
   /(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?/gi;
 
-// const combineRegexp = require("./regexp-escape-combine");
-import combineRegexp from "./regexp-escape-combine.js";
 import { isEmptyPrefix } from "./normalize-prefixes.js";
+import combineRegexp from "./regexp-escape-combine.js";
 /**
  * The set of semver-containing patterns which will be updated to the new version
  * the `<SEMVER>` token will be replaced with the current version string
@@ -38,13 +37,12 @@ export default function (data, version, config) {
     .map((pat) => {
       const regex = new RegExp(
         pat.source.replace(/<SEMVER>/g, oldVersionsRegex),
-        pat.flags
+        pat.flags,
       );
       return { pattern: regex, match: regex.exec(data) };
     })
     .filter((pat) => pat.match);
 
-  // console.log({data, oldVersions, matches});
   if (matches.length) {
     let newData = data;
 

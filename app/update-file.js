@@ -1,21 +1,18 @@
 // @ts-check
 
-import fs from "fs-extra";
-import path from "path";
-
+import path from "node:path";
 import chalk from "chalk";
+import fs from "fs-extra";
 import isPlainObject from "lodash.isplainobject";
-
-import logInit from "./lib/log-init.js";
-import normalizePrefixes from "./lib/normalize-prefixes.js";
+import extensions from "./extension-map.js";
+import bumpJSON from "./lib/bump-json.js";
 
 import bumpPlainText from "./lib/bump-plain-text.js";
-import bumpJSON from "./lib/bump-json.js";
-import bumpYAML from "./lib/bump-yaml.js";
 import bumpPlist from "./lib/bump-plist.js";
 import bumpXML from "./lib/bump-xml.js";
-
-import extensions from "./extension-map.js";
+import bumpYAML from "./lib/bump-yaml.js";
+import logInit from "./lib/log-init.js";
+import normalizePrefixes from "./lib/normalize-prefixes.js";
 
 const writeLogResult = async (result, file, version, config) => {
   if (!result) {
@@ -44,7 +41,7 @@ const writeLogResult = async (result, file, version, config) => {
   } else {
     updateMsg = updateMsg.replace(
       /^Updated/g,
-      chalk.gray("[dry run]") + " Not updating"
+      chalk.gray("[dry run]") + " Not updating",
     );
   }
 
