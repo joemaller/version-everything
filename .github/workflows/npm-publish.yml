@@ -22,6 +22,13 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+          cache: npm
 
-      # - run: npm ci
-      - run: npm publish --provenance --access public
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run test suite
+        run: npm run test:ci
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public

@@ -29,6 +29,7 @@
   ],
   "scripts": {
     "test": "vitest",
+    "test:ci": "vitest run",
     "version": "node cli.js README.md && git add -u"
   },
   "dependencies": {

@@ -3,6 +3,7 @@ name: Test Coverage
 on:
   push:
     branches: [main, master]
+  pull_request:
 
 jobs:
   test:
@@ -31,18 +32,18 @@ jobs:
         run: npm ci
 
       - name: Run test suite
-        run: npm run test
+        run: npm run test:ci
 
       # https://github.com/marketplace/actions/coveralls-github-action
       - name: Coveralls
-        if: matrix.node == '24'
+        if: matrix.node == '24' && github.event_name == 'push'
         uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # https://github.com/codecov/codecov-action
       - name: Upload coverage to Codecov
-        if: matrix.node == '24'
+        if: matrix.node == '24' && github.event_name == 'push'
         uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: false
@@ -51,7 +52,7 @@ jobs:
 
       # https://github.com/qltysh/qlty-action
       - uses: qltysh/qlty-action/coverage@v2
-        if: matrix.node == '24'
+        if: matrix.node == '24' && github.event_name == 'push'
         with:
           oidc: true
           files: coverage/lcov.info
