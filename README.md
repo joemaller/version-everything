@@ -16,7 +16,7 @@ Synchronize versions from package.json into additional text or structured data f
     npm install --save-dev version-everything
 ```
 
-Node.js 24 or newer is required.
+Node.js 22.18 or newer is required.
 
 ## How to version everything
 
