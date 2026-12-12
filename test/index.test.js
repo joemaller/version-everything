@@ -171,20 +171,26 @@ describe("Index file tests", () => {
     const files = ["README.md"];
     const version = "1.2.3.4.5.6";
     const packageJson = "./test/fixtures/package-empty/package.json";
-    expect(() => versionEverything({ packageJson, files, version })).toThrow();
+    expect(() => versionEverything({ packageJson, files, version })).toThrow(
+      new Error("No valid SemVer version string found."),
+    );
   });
 
   test("Invalid SemVer version string (args)", () => {
     const files = ["README.md"];
     const version = "1.2.3.4.5.6";
     const packageJson = "./test/fixtures/package-empty/package.json";
-    expect(() => versionEverything({ packageJson, files, version })).toThrow();
+    expect(() => versionEverything({ packageJson, files, version })).toThrow(
+      new Error("No valid SemVer version string found."),
+    );
   });
 
   test("Invalid SemVer version string (package)", () => {
     const files = ["README.md"];
     const packageJson = "./test/fixtures/package-invalid-version/package.json";
-    expect(() => versionEverything({ packageJson, files })).toThrow();
+    expect(() => versionEverything({ packageJson, files })).toThrow(
+      new Error("No valid SemVer version string found."),
+    );
   });
 
   test("Do nothing when args is false", () => {

@@ -26,7 +26,7 @@ export default function (data, version, config) {
 
   // TODO: Does this also need to check for Arrays and Strings?
   if (yamlObj === null) {
-    throw "YAML.parse() returned null";
+    throw new Error("YAML.parse() returned null");
   }
 
   const yamlData = YAML.parseDocument(prefixData?.data || data, config.yaml);
