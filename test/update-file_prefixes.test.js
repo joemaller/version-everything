@@ -2,6 +2,7 @@
 
 import fs from "fs-extra";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import bumpPlainText from "../app/lib/bump-plain-text.js";
 import updateFile from "../app/update-file.js";
 import tmpFixture from "./lib/tmp-fixture.js";
 
@@ -212,5 +213,59 @@ describe("Update prefixed versions", () => {
 
     expect(data).not.toMatch(`namespace/img:${oldVersion}`);
     expect(data).toMatch(`namespace/img:${newVersion}`);
+  });
+});
+
+/**
+ * Prefixes with capturing groups shifted the group numbers used by the
+ * replacement string, so the wrong text was written back.
+ * @link https://github.com/joemaller/version-everything/issues/53
+ */
+describe("Prefixes with capture groups (#53)", () => {
+  const bump = (data, prefixes) =>
+    bumpPlainText(data, newVersion, { prefixes });
+
+  test("RegExp prefix with capture groups", () => {
+    const result = bump("abc 1.0.0\n", [/(a)(b)c /]);
+    expect(result?.data).toBe(`abc ${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
+  });
+
+  test("RegExp prefix with a capture group, next to a built-in pattern", () => {
+    const data = "Version: 1.0.0\nimage/(app):1.0.0\n";
+    const result = bump(data, [/image\/\((app)\):/]);
+    expect(result?.data).toBe(
+      `Version: ${newVersion}\nimage/(app):${newVersion}\n`,
+    );
+  });
+
+  test("RegExp prefix with a named capture group", () => {
+    const result = bump("tag-(beta) 1.0.0\n", [/tag-\((?<channel>\w+)\) /]);
+    expect(result?.data).toBe(`tag-(beta) ${newVersion}\n`);
+  });
+
+  test("String prefix with a capture group (regex source)", () => {
+    const result = bump("img(prod):1.0.0\n", ["img\\((prod)\\):"]);
+    expect(result?.data).toBe(`img(prod):${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
+  });
+
+  test("Surrounding text with replacement specials is left alone", () => {
+    const data = "cost $1 $& $` image:1.0.0 $'\n";
+    const result = bump(data, ["image:"]);
+    expect(result?.data).toBe(`cost $1 $& $\` image:${newVersion} $'\n`);
+  });
+
+  test("RegExp prefix with a backreference", () => {
+    const result = bump("abcabc 1.0.0\n", [/(abc)\1 /]);
+    expect(result?.data).toBe(`abcabc ${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
+  });
+
+  test("RegExp prefix with alternation groups", () => {
+    const data = "image:1.0.0\nimg-1.0.0\n";
+    const result = bump(data, [/(image|img)(:|-)/]);
+    expect(result?.data).toBe(`image:${newVersion}\nimg-${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
   });
 });
