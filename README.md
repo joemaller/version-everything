@@ -88,7 +88,7 @@ Config files should export a simple JS object and look something like this (a co
 // version-everything.config.js (or version-everything.config.mjs)
 export default {
   files: ["README.md", "example_wordpress_plugin.php", "styles.css"],
-  prefix: /* a string, regexp literal or mixed array of either */
+  prefix: "namespace/img:", // a string, regexp literal or mixed array of either
   json: {
     /* optional json config object, keys pass directly to JSON.stringify */
   },
@@ -180,7 +180,20 @@ Files with the following extensions will be recognized as structured text and pa
 
 ### versionEverything([options])
 
-Returns a Promise that resolves when all files have been processed. Errors (invalid version, unreadable `package.json`, config load failures, and per-file parse/write failures) reject the returned Promise.
+Returns a Promise that resolves when all files have been processed.
+
+Errors reject the returned Promise. This includes an invalid version, an unreadable `package.json`, a config file that fails to load, and a file that can't be parsed or written. A file that is missing or can't be read is not an error: a warning is logged, that file is skipped, and the Promise still resolves.
+
+> [!IMPORTANT]
+> Errors are no longer thrown synchronously. Earlier versions threw an invalid version, a missing `package.json` or a config error straight from the call, so a plain `try`/`catch` caught them even without `await`. These now reject the returned Promise instead, and a call that isn't awaited (or given a `.catch()`) will report them as an unhandled rejection, which stops Node by default. Await the call inside `try`/`catch`:
+>
+> ```js
+> try {
+>   await versionEverything({ files: ["README.md"] });
+> } catch (err) {
+>   console.error(err.message);
+> }
+> ```
 
 All keys are optional. `options.files` is _practically_ required, without a list of files there's nothing to do.
 
