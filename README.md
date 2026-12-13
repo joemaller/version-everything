@@ -187,6 +187,22 @@ Files with the following extensions will be recognized as structured text and pa
 - **PLIST** - `.plist`
 - **TEXT** - `.markdown`, `.md`, `.mdown`, `.po`, `.pot`, `.sh`, `.text`, `.txt`
 
+## Upgrading to 1.0
+
+Version 1.0 tightens error handling and replaces the XML library. These are the changes that can affect an existing setup.
+
+- **Node.js 22.18 or newer is required.** Earlier 0.x releases accepted any Node 22.
+- **`versionEverything()` returns a Promise.** It resolves after every file has been processed, and errors reject it instead of being thrown. Await the call inside `try`/`catch`, see [API](#versioneverythingoptions).
+- **A file that can't be processed is an error.** A listed file that can't be read (missing, unreadable, a folder), parsed or written rejects the Promise, and the CLI prints the error to stderr and exits 1. Earlier versions logged a warning for unreadable files and exited 0, and a file that failed to parse printed a raw stack trace. The other files are still updated first. Parse errors name the file: `Unable to update malformed.json: Unexpected end of JSON input`. ([#86](https://github.com/joemaller/version-everything/issues/86), [#65](https://github.com/joemaller/version-everything/issues/65))
+- **A JSON file needs an object at its root.** A file whose root is an array, `null`, a string or a number has no place for a `version` key. Earlier versions reformatted it and logged `Updated file.json from undefined to 1.2.3` although no version was written. It now fails with `Unable to update file.json: The root of a JSON file must be an object to hold a version, found array.` A [prefix](#additional-prefixes) that matches in the file still updates it. ([#62](https://github.com/joemaller/version-everything/issues/62))
+- **`--prefix` replaces config prefixes.** Prefixes passed on the command line or to the API replace any `prefix` or `prefixes` set in a config file instead of being added to them, see [Additional Prefixes](#additional-prefixes). ([#64](https://github.com/joemaller/version-everything/issues/64))
+- **Files with an unknown or missing extension are tried in a new order:** naked JSON, naked XML, plain text, then YAML. YAML is only used when the file is already a mapping with a top-level `version` key, and these files never get a `version` key added. Earlier versions tried YAML before plain text, which could rewrite files like Dockerfiles. ([#56](https://github.com/joemaller/version-everything/issues/56))
+- **XML uses [fast-xml-parser][] instead of [xml-js][].** Other xml-js options are ignored with a warning, and some XML output changes slightly. See [Migrating XML options](#migrating-xml-options) for the replacements and the full list of changes. Two behaviors in `<version>` elements may be surprising:
+  - Each semver in the element's text is replaced and everything else is kept, including quotes and surrounding text. `<version>"1.2.3"</version>` becomes `<version>"2.0.0"</version>` and `<version>Version: 1.2.3 (beta)</version>` becomes `<version>Version: 2.0.0 (beta)</version>`. Earlier versions replaced the whole text with the bare version.
+  - A version wrapped in CDATA is now updated and stays CDATA, but the CDATA section is written on its own indented line inside the element. Earlier versions did not update it. An element with both text and a CDATA section is not updated yet. ([#52](https://github.com/joemaller/version-everything/issues/52), [#76](https://github.com/joemaller/version-everything/issues/76))
+- **Deep imports are blocked.** Only `version-everything` and `version-everything/package.json` can be imported, see [ES Module Imports](#es-module-imports). ([#67](https://github.com/joemaller/version-everything/issues/67))
+- **There is no `CHANGELOG.md`.** Release notes are generated for each [GitHub release](https://github.com/joemaller/version-everything/releases).
+
 ## API
 
 ### versionEverything([options])
