@@ -1,0 +1,9 @@
+{
+  "name": "version-everything-test-fixture-prefix",
+  "description": "Placeholder package.json with a config `prefix` (#64).",
+  "version": "2.3.4",
+  "version-everything": {
+    "files": ["prefixfile.txt"],
+    "prefix": "config-prefix:"
+  }
+}

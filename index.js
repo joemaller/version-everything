@@ -89,8 +89,16 @@ export default async function (args = {}) {
   }
   log(`Current version is "${packageJson.version}"`);
 
-  // TODO: Default empty array could be provided by a default-config file
-  options.prefixes = normalizePrefixes(options, log);
+  /**
+   * Prefixes passed as arguments (CLI or API) replace any `prefix` or
+   * `prefixes` from the config file. Arguments holding only empty prefixes
+   * don't count, so the config's prefixes are kept.
+   * @link https://github.com/joemaller/version-everything/issues/64
+   */
+  const argPrefixes = normalizePrefixes(args, log);
+  options.prefixes = argPrefixes.length
+    ? argPrefixes
+    : normalizePrefixes(configFile.config, log);
   delete options.prefix;
 
   /**
