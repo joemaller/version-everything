@@ -1,5 +1,7 @@
 // @ts-check
 
+import os from "node:os";
+import path from "node:path";
 import fs from "fs-extra";
 import { readPackageUp } from "read-package-up";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -60,6 +62,67 @@ describe("Index file tests", () => {
     const files = ["version.json"];
     await versionEverything({ files, version });
     expect(newVersion).toEqual(version);
+    expect(consoleMock).toHaveBeenCalledWith(`Current version is "${version}"`);
+  });
+
+  /**
+   * No package.json up-tree (#60): an explicit version makes the call
+   * usable; without one it rejects with a clear Error, not a TypeError.
+   */
+  describe("without a package.json (#60)", () => {
+    const cwd = process.cwd();
+    /** @type {string} */
+    let dir;
+    beforeEach(async () => {
+      dir = await fs.mkdtemp(path.join(os.tmpdir(), "ve-nopkg-"));
+      process.chdir(dir);
+    });
+    afterEach(async () => {
+      process.chdir(cwd);
+      await fs.remove(dir);
+    });
+
+    test("explicit version argument works in a directory with no package.json", async () => {
+      await fs.writeJson(path.join(dir, ".version-everythingrc.json"), {
+        files: ["a.txt"],
+      });
+      await versionEverything({ version: "2.0.0" });
+      expect(newVersion).toEqual("2.0.0");
+      expect(updateFile).toHaveBeenCalledWith(
+        "a.txt",
+        "2.0.0",
+        expect.anything(),
+      );
+    });
+
+    test("config file version works in a directory with no package.json", async () => {
+      await fs.writeJson(path.join(dir, ".version-everythingrc.json"), {
+        files: ["a.txt"],
+        version: "3.0.0",
+      });
+      await versionEverything({});
+      expect(newVersion).toEqual("3.0.0");
+    });
+
+    test("no package.json and no version rejects with a clear error", async () => {
+      await expect(versionEverything({ files: ["a.txt"] })).rejects.toThrow(
+        /No package\.json found and no explicit version/,
+      );
+    });
+  });
+
+  test("config version does not override a package.json version (#60)", async () => {
+    const packageJson = "./test/fixtures/cosmiconfig-version/package.json";
+    await versionEverything({ packageJson });
+    expect(newVersion).toEqual("2.3.4");
+  });
+
+  test("config version is ignored when a package.json has no version (#60)", async () => {
+    const packageJson =
+      "./test/fixtures/cosmiconfig-version-no-package-version/package.json";
+    await expect(versionEverything({ packageJson })).rejects.toThrow(
+      new Error("No valid SemVer version string found."),
+    );
   });
 
   test("Remap Prefix to Prefixes", async () => {

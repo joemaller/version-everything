@@ -1,7 +1,13 @@
 // @ts-check
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -76,5 +82,18 @@ describe("CLI end-to-end with number-like arguments", () => {
       expect.stringMatching(/^ENOENT: .*'missing-two\.txt'$/),
     ]);
     expect(readFileSync(file, "utf8")).toBe("v3.4.5\n");
+  });
+
+  // @link https://github.com/joemaller/version-everything/issues/60
+  test("Without a package.json the CLI fails with a clear error", () => {
+    const file = path.join(dir, "file.txt");
+    writeFileSync(file, "Version: 1.2.3\n");
+    unlinkSync(path.join(dir, "package.json"));
+
+    const result = runCli(["--dry-run", "file.txt"]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/No package\.json found/);
+    expect(readFileSync(file, "utf8")).toBe("Version: 1.2.3\n");
   });
 });

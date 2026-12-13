@@ -67,10 +67,17 @@ export default async function (args = {}) {
     data = readPackageUpSync({ normalize: false });
   }
 
+  /**
+   * No package.json up-tree: usable only with an explicit version (API
+   * argument, or a config file version used only in this case). Fall back
+   * to the cwd for the config search and fail with a clear error below
+   * if no version is available.
+   * @link https://github.com/joemaller/version-everything/issues/60
+   */
   /** @type  string */
-  const path = data.path;
+  const path = data?.path ?? process.cwd();
   /** @type  any */
-  const packageJson = data.packageJson;
+  const packageJson = data?.packageJson ?? {};
 
   const explorer = cosmiconfig("version-everything", {
     searchStrategy: "project",
@@ -89,11 +96,20 @@ export default async function (args = {}) {
   const options = { ...configFile.config, ...args };
   const log = logInit(options.quiet);
 
-  const version = semver.clean(args.version || packageJson.version || "");
+  const version = semver.clean(
+    args.version || (data ? packageJson.version : options.version) || "",
+  );
   if (!version) {
-    throw new Error("No valid SemVer version string found.");
+    throw new Error(
+      data
+        ? "No valid SemVer version string found."
+        : "No package.json found and no explicit version was provided. " +
+            'Pass a valid SemVer version (the API "version" option or a ' +
+            'config file "version"), or use --package-json/-p to point at ' +
+            "a package.json file.",
+    );
   }
-  log(`Current version is "${packageJson.version}"`);
+  log(`Current version is "${version}"`);
 
   /**
    * Prefixes passed as arguments (CLI or API) replace any `prefix` or

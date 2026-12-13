@@ -1,0 +1,8 @@
+{
+  "name": "version-everything-test-fixture-version-no-package-version",
+  "description": "Placeholder package.json with no version; its config version must be ignored (#60).",
+  "version-everything": {
+    "files": ["versionfile.txt"],
+    "version": "9.9.9"
+  }
+}

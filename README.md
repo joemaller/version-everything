@@ -230,7 +230,9 @@ An array containing the files which will be versioned.
 
 Type: `string`
 
-A valid SemVer version.
+A valid SemVer version. Overrides the version in `package.json`. The command line has no equivalent flag, so the CLI always reads the version from a `package.json` file.
+
+If no `package.json` is found, a version must be provided explicitly — here, or as `version` in a config file — otherwise the call rejects with an error saying so. A config file `version` is only used in that case; it never overrides a `package.json` version.
 
 ##### options.prefix
 
@@ -242,7 +244,7 @@ A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaini
 
 Type: `string`
 
-Path to a specific `package.json` file, relative to the current working directory. Its `version` is used unless `options.version` is set, and its location is where Cosmiconfig starts searching for a config file. Without it, the closest `package.json` above the current working directory is used. The CLI equivalent is `-p`, `--package-json`. This option is read from the options passed in, not from a config file.
+Path to a specific `package.json` file, relative to the current working directory. Its `version` is used unless `options.version` is set, and its location is where Cosmiconfig starts searching for a config file. Without it, the closest `package.json` above the current working directory is used, and the config search starts there. If no `package.json` is found at all, the config search starts in the current working directory instead, and a version must be provided explicitly (see [options.version](#optionsversion)). The CLI equivalent is `-p`, `--package-json`. This option is read from the options passed in, not from a config file.
 
 ##### options.dryRun
 

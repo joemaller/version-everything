@@ -1,0 +1,9 @@
+{
+  "name": "version-everything-test-fixture-version",
+  "description": "Placeholder package.json whose config version must not override the package version (#60).",
+  "version": "2.3.4",
+  "version-everything": {
+    "files": ["versionfile.txt"],
+    "version": "9.9.9"
+  }
+}
