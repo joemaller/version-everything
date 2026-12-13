@@ -79,14 +79,6 @@ describe("Update a file", () => {
     );
   });
 
-  test.skip("accepts a string file path", () => {});
-  test.skip("accepts a filestream", () => {});
-
-  describe("Plist files", () => {
-    test.skip("should increment a plist file", () => {});
-    test.skip("should add a Version element to a plist file", () => {});
-  });
-
   describe("Files without extensions", () => {
     test("should increment a json file without a file extension", async () => {
       const file = "naked-json";
@@ -270,9 +262,6 @@ describe("Update a file", () => {
       output = "";
       process.stdout.write = console.log = (str) => (output += str);
     });
-
-    test.skip("Calls a callback", () => {});
-    test.skip("Returns a promise", () => {});
 
     // A file that can't be read rejects, like a file that can't be written.
     // @link https://github.com/joemaller/version-everything/issues/86

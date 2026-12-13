@@ -188,6 +188,4 @@ describe("plain text files", () => {
     expect(result).toBe(undefined);
     expect(await fs.readFile(file, "utf8")).toBe(input);
   });
-
-  test.skip("should update yaml frontmatter versions and text version strings in markdown documents", () => {});
 });

@@ -47,9 +47,6 @@ describe("JSON files", () => {
     expect(json).toHaveProperty("version", newVersion);
   });
 
-  test.skip("should increment a top-level custom attribute in a json file", () => {});
-  test.skip("should increment a nested custom attribute in a json file", () => {});
-
   test("should increment a json file, also using a replacer array", async () => {
     const file = "file.json";
     const replacer = ["title", "version"];

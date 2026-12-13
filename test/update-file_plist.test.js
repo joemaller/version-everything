@@ -38,6 +38,18 @@ describe("plist files", () => {
     expect(actual).toMatch(pattern);
   });
 
+  test("should add a Version element to a plist file", async () => {
+    const file = "no-version.plist";
+    const result = await updateFile(file, newVersion, { quiet: true });
+    expect(result).toHaveProperty("oldVersion", undefined);
+    const actual = (await fs.readFile(file)).toString();
+    const pattern = new RegExp(
+      `<key>Version</key>\\s*<string>${newVersion}</string>`,
+    );
+    expect(actual).toMatch(pattern);
+    expect(actual).toMatch("<string>Sample plist file</string>");
+  });
+
   test("bad plist file", async () => {
     const file = "invalid.plist";
     // The plist library's XML parser reports errors to console.error before throwing

@@ -59,14 +59,6 @@ describe("YAML files", () => {
     expect(result.data).toMatch(/\n\n/gim);
   });
 
-  // TODO: specify something like {key: '_playbook_version'} to update that key with the version
-  test.skip("should increment a top-level custom attribute in a yaml file", () => {});
-
-  // TODO: specify something like {key: 'config.version'} to update that nested key with the version
-  test.skip("should increment a nested custom attribute in a yaml file", () => {});
-  test.skip("should increment a plain-text comment in a yaml file", () => {});
-  test.skip("should increment yaml frontmatter in a markdown file", () => {});
-
   test("empty yaml file show throw", async () => {
     const file = "empty.yml";
     await expect(updateFile(file, newVersion, { quiet: true })).rejects.toThrow(
