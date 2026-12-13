@@ -2,7 +2,7 @@
 
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 
-import bumpPlainText from "./bump-plain-text.js";
+import bumpPlainText, { semverRegex } from "./bump-plain-text.js";
 import logInit from "./log-init.js";
 
 /**
@@ -189,8 +189,9 @@ export default (data, version, config) => {
   for (const child of rootChildren) {
     /**
      * Note: CData and Version elements could have different existing values
-     *       Whichever appears last will be the returned value. After one pass,
-     *       dual-versioned (CData & Element) values will be in sync.
+     *       Whichever appears last and contains a semver will be the returned
+     *       value. After one pass, dual-versioned (CData & Element) values
+     *       will be in sync.
      *
      *       This will be processed twice if there's a prefix as the whole file
      *       would have already been processed as plain text
@@ -206,16 +207,42 @@ export default (data, version, config) => {
       }
     }
 
+    /**
+     * A <version> element is handled from its children (attributes are kept):
+     * - Empty: insert the new version as text. There is no old version.
+     * - Text or CDATA (with or without child elements): replace every semver
+     *   in the character data, in place. Other text and elements are kept.
+     *   The first semver replaced is the old version.
+     * - Elements only: nothing to update, so it's left alone.
+     * - Both text and CDATA: not specified yet (#88), so it's left alone.
+     */
     if (nodeName(child) === "version") {
       hasVersion = true;
-      const textNodes = child.version.filter((n) => TEXT in n);
-      if (textNodes.length) {
-        textNodes.forEach((n) => {
-          oldVersion = String(n[TEXT]).trim();
-          n[TEXT] = version;
-        });
-      } else {
-        child.version.unshift({ [TEXT]: version });
+      const children = child.version;
+      const hasText = children.some((n) => TEXT in n);
+      const hasCdataChild = children.some((n) => CDATA in n);
+      if (!children.length) {
+        children.push({ [TEXT]: version });
+      } else if (!(hasText && hasCdataChild)) {
+        let firstSemver;
+        children
+          .flatMap((n) => (CDATA in n ? n[CDATA] : [n]))
+          .filter((n) => TEXT in n)
+          .forEach((n) => {
+            let found = false;
+            const value = String(n[TEXT]).replace(semverRegex, (match) => {
+              found = true;
+              firstSemver ??= match;
+              return version;
+            });
+            if (found) {
+              // Trim text so the builder can re-indent it. CDATA is literal.
+              n[TEXT] = hasText ? value.trim() : value;
+            }
+          });
+        if (firstSemver) {
+          oldVersion = firstSemver;
+        }
       }
     }
   }

@@ -395,5 +395,176 @@ describe("XML files", () => {
       expect(actual).not.toMatch(`<app version=`);
       expect(actual).toMatch(`<version>${newVersion}</version>`);
     });
+
+    describe("<version> elements (#88)", () => {
+      test("fills empty version elements, with no old version", async () => {
+        for (const xml of [
+          "<root><version></version></root>",
+          "<root><version/></root>",
+        ]) {
+          const { result, actual } = await bump(xml);
+          expect(actual).toBe(
+            `<root>\n  <version>${newVersion}</version>\n</root>`,
+          );
+          expect(result.oldVersion).toBeUndefined();
+        }
+      });
+
+      test("treats whitespace-only version elements as empty", async () => {
+        for (const xml of [
+          "<root><version> </version></root>",
+          "<root>\n  <version>\n    \n  </version>\n</root>",
+        ]) {
+          const { result, actual } = await bump(xml);
+          expect(actual).toBe(
+            `<root>\n  <version>${newVersion}</version>\n</root>`,
+          );
+          expect(result.oldVersion).toBeUndefined();
+        }
+      });
+
+      test("trims a pretty-printed semver", async () => {
+        const { result, actual } = await bump(
+          "<root>\n  <version>\n    1.2.3\n  </version>\n</root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>${newVersion}</version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("an empty version element keeps an earlier old version", async () => {
+        const { result } = await bump(
+          "<root><![CDATA[ Version: 1.0.0 ]]><version/></root>",
+        );
+        expect(result.oldVersion).toBe("1.0.0");
+      });
+
+      test("replaces a semver", async () => {
+        const { result, actual } = await bump(
+          "<root><version>1.2.3</version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>${newVersion}</version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("replaces a semver inside text", async () => {
+        const { result, actual } = await bump(
+          "<root><version>This is the version: 1.2.3</version></root>",
+        );
+        expect(actual).toMatch(
+          `<version>This is the version: ${newVersion}</version>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("leaves text with no semver unchanged", async () => {
+        const { result, actual } = await bump(
+          "<root><version>1.0 (beta)</version></root>",
+        );
+        expect(actual).toMatch("<version>1.0 (beta)</version>");
+        expect(result.oldVersion).toBeUndefined();
+      });
+
+      test("replaces every semver, reporting the first", async () => {
+        const { result, actual } = await bump(
+          "<root><version>1.2.3 and 4.5.6-beta.1</version></root>",
+        );
+        expect(actual).toMatch(
+          `<version>${newVersion} and ${newVersion}</version>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("keeps attributes on the version element", async () => {
+        const { actual } = await bump(
+          '<root><version type="release" id="v">1.2.3</version></root>',
+        );
+        expect(actual).toMatch(
+          `<version type="release" id="v">${newVersion}</version>`,
+        );
+      });
+
+      test("updates CDATA in place without adding a text node (#52)", async () => {
+        const { result, actual } = await bump(
+          "<root><version><![CDATA[1.0.0]]></version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>\n    <![CDATA[${newVersion}]]>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.0.0");
+      });
+
+      test("keeps the text around a semver in CDATA", async () => {
+        const { result, actual } = await bump(
+          "<root><version><![CDATA[This is the version: 1.2.3]]></version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>\n    <![CDATA[This is the version: ${newVersion}]]>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("leaves CDATA with no semver unchanged", async () => {
+        const { result, actual } = await bump(
+          "<root><version><![CDATA[no version here]]></version></root>",
+        );
+        expect(actual).toBe(
+          "<root>\n  <version>\n    <![CDATA[no version here]]>\n  </version>\n</root>",
+        );
+        expect(result.oldVersion).toBeUndefined();
+      });
+
+      test("replaces every semver in CDATA, reporting the first", async () => {
+        const { result, actual } = await bump(
+          "<root><version><![CDATA[1.2.3 and 4.5.6]]></version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>\n    <![CDATA[${newVersion} and ${newVersion}]]>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("updates text and keeps child elements", async () => {
+        const { result, actual } = await bump(
+          "<root><version>Version 1.2.3<extra/></version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>Version ${newVersion}\n    <extra/>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("updates CDATA and keeps child elements", async () => {
+        const { result, actual } = await bump(
+          "<root><version><![CDATA[1.2.3]]><extra/></version></root>",
+        );
+        expect(actual).toBe(
+          `<root>\n  <version>\n    <![CDATA[${newVersion}]]>\n    <extra/>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
+      });
+
+      test("leaves a version element holding only elements alone", async () => {
+        const { result, actual } = await bump(
+          "<root><version><extra/></version></root>",
+        );
+        expect(actual).toBe(
+          "<root>\n  <version>\n    <extra/>\n  </version>\n</root>",
+        );
+        expect(result.oldVersion).toBeUndefined();
+      });
+
+      test("leaves mixed text and CDATA alone (not specified yet)", async () => {
+        const { result, actual } = await bump(
+          "<root><version>1.2.3<![CDATA[1.2.3]]></version></root>",
+        );
+        expect(actual).toMatch("<version>1.2.3<![CDATA[1.2.3]]>");
+        expect(actual).not.toMatch(newVersion);
+        expect(result.oldVersion).toBeUndefined();
+      });
+    });
   });
 });
