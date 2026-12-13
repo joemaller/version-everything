@@ -64,6 +64,7 @@ Some structured data files may be formatted using default settings.
 In text files, the following version strings will be updated.
 
 - `Version: 1.2.34`
+- `/* Version: 1.2.34 */` (single-line CSS block comments)
 - `### Version: 2.34.5` (Markdown headings)
 - `* @version 4.5.67` and `/** @version 4.5.67 */` ([PHPDoc tags](https://docs.phpdoc.org/guide/references/phpdoc/tags/version.html#version))
 - `v0.6.0` (At end-of-line)
@@ -306,7 +307,7 @@ Changes to XML output:
 - A trailing newline at the end of the file is kept. It used to be removed.
 - Empty CDATA blocks `<![CDATA[]]>` are kept. They used to be removed.
 - Processing instructions after the XML declaration, such as `<?xml-stylesheet ...?>`, are written on their own line.
-- Files which aren't valid XML are rejected with an error describing the problem. Files without an extension then fall through to YAML and plain-text handling as before.
+- Files which aren't valid XML are rejected with an error describing the problem. Files without a recognized extension then fall through to the structured JSON and XML attempts, then plain-text handling, then YAML handling only when the file already parses as a YAML mapping with a top-level `version` key; unknown-extension files never get a `version` key added.
 - In a `<version>` element, each semver in the text or CDATA is replaced and the rest is kept, so `<version>Version: 1.2.3</version>` keeps `Version: `. Text without a semver is left alone. CDATA stays CDATA. Empty elements get the new version. Elements holding only other elements are left alone.
 - When using `keys`:
   - Old versions from nested keys like `a/b~version` are now reported.

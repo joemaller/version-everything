@@ -22,7 +22,7 @@ export default function (data, version, config) {
    * @link https://github.com/joemaller/version-everything/issues/53
    */
   const patterns = [
-    /^(?<vePre>\s*(?:\/\/|#|\*)*\s*Version:?\s*)(?<veVer><SEMVER>)(?<vePost>\s*)$/gim,
+    /^(?<vePre>\s*(?:\/\/|#|\*|\/\*{1,2})*\s*Version:?\s*)(?<veVer><SEMVER>)(?<vePost>\s*(?:\*\/\s*)?)$/gim,
     /(?<vePre>v)(?<veVer><SEMVER>)(?<vePost>\s*)$/gim, // simple "v1.2.34" string at the end of a line
     /^(?<vePre>\s*(?:\*|\/\*{1,2})\s+@version\s*(?:[^:]*:)?\s*)(?<veVer><SEMVER>)/gim, // phpdoc @version tag
     /^(?<vePre>\s*LABEL\s+(?:version|"version")=")(?<veVer><SEMVER>)(?<vePost>")/gim,
