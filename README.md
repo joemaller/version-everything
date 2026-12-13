@@ -76,6 +76,10 @@ _Notes:_ Colons are optional. Simple v-prefixed, [git-tag](https://git-scm.com/b
 
 Additional string or RegExp patterns can be added to the list of default patterns and will match against plain text files. `prefix` and `prefixes` accept a string, a RegExp, or a mixed array of either. Empty strings are ignored.
 
+String prefixes are regular expression source, not literal text. Characters like `.`, `+`, `(` or `?` have their RegExp meaning, so the prefix `"v1.0 "` also matches `v1x0 1.2.3`. Escape them with a backslash to match literally (`"v1\\.0 "` in JavaScript or JSON, `'v1\.0 '` in a shell), or use a RegExp literal like `/v1\.0 /`.
+
+Only a RegExp prefix's `source` is used. Its flags are ignored: prefixes always match case-insensitively, on every line (`^` and `$` match at line breaks) and at every occurrence. Values passed with the CLI `--prefix` flag are strings, so they are regex source too.
+
 When any prefix remains, structured data files are processed first as plain text, and structured version updates only run if that plain-text pass finds no matches. That pass also includes the default patterns (`Version:`, end-of-line `v1.2.3`, `@version`, Dockerfile `LABEL`, and gettext `Project-Id-Version`), so any non-empty prefix enables them—for example, updating both a `# Version: 1.2.3` comment and an unquoted `version: 1.2.3` line in YAML. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
 
 ### version-everything config files
@@ -143,6 +147,8 @@ await versionEverything({
 ```
 
 This project is [pure ESM](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c).
+
+Only the package root (`version-everything`) and `version-everything/package.json` can be imported. Deep imports such as `version-everything/app/update-file.js` or `version-everything/index.js` are blocked by the package `exports` map and fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 
 ### Command Line Interface (CLI)
 
@@ -218,7 +224,27 @@ A valid SemVer version.
 
 Type: `string|RegExp|[string|RegExp]`
 
-A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaining prefixes are added to the list of standard version patterns replaced in plain-text files. The same value can be passed as `prefixes`.
+A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaining prefixes are added to the list of standard version patterns replaced in plain-text files. The same value can be passed as `prefixes`. Strings are treated as regular expression source, see [Additional Prefixes](#additional-prefixes).
+
+##### options.packageJson
+
+Type: `string`
+
+Path to a specific `package.json` file, relative to the current working directory. Its `version` is used unless `options.version` is set, and its location is where Cosmiconfig starts searching for a config file. Without it, the closest `package.json` above the current working directory is used. The CLI equivalent is `-p`, `--package-json`. This option is read from the options passed in, not from a config file.
+
+##### options.dryRun
+
+Type: `boolean`<br>
+Default: `false`
+
+Process every file and log what would change, without writing anything. The CLI equivalent is `-n`, `--dry-run`.
+
+##### options.quiet
+
+Type: `boolean`<br>
+Default: `false`
+
+Suppress log output. The CLI equivalent is `-q`, `--quiet`.
 
 ##### options.json
 
@@ -235,6 +261,8 @@ Default JSON Options:
   reviver: null,
 }
 ```
+
+A fourth key, **`sort`**, is off by default. When `true`, the updated JSON is sorted with [sort-package-json][] before it is written. This applies to every file handled as JSON, not only `package.json` files: known `package.json` fields move to the top in the standard order and the remaining top-level keys are sorted alphabetically.
 
 ##### options.xml
 
@@ -314,6 +342,7 @@ Enabling `push.followTags` in Git's global config is highly recommended: `git co
 [stringify]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
 [reviver]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse#using_the_reviver_parameter
 [replacer]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#the_replacer_parameter
+[sort-package-json]: https://www.npmjs.com/package/sort-package-json
 [yaml]: https://www.npmjs.com/package/yaml
 [yaml options]: https://eemeli.org/yaml/#options
 [npm18795]: https://github.com/npm/npm/issues/18795
