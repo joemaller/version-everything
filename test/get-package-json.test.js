@@ -20,7 +20,6 @@ describe("Load a package.json file", () => {
   describe("find package.json", () => {
     test("Finds package.json in same dir", () => {
       process.chdir("./test/fixtures/");
-      console.log(process.cwd());
       const packageJson = getPackageJson({ quiet: true });
       expect(packageJson).toHaveProperty(
         "packageJson.name",

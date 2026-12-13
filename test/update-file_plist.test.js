@@ -1,7 +1,7 @@
 // @ts-check
 
 import fs from "fs-extra";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import updateFile from "../app/update-file.js";
 import tmpFixture from "./lib/tmp-fixture.js";
 
@@ -40,10 +40,14 @@ describe("plist files", () => {
 
   test("bad plist file", async () => {
     const file = "invalid.plist";
+    // The plist library's XML parser reports errors to console.error before throwing
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(updateFile(file, newVersion, { quiet: true })).rejects.toThrow(
       "Unable to parse plist",
     );
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   test("plist with a non-dictionary root", async () => {
