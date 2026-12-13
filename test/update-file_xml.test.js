@@ -432,3 +432,14 @@ describe("CDATA inside <version> (#52)", () => {
     expect(actual).not.toMatch("1.0.0");
   });
 });
+
+describe("CDATA alone in an element stays inline (#52)", () => {
+  test("Other elements holding only CDATA aren't reformatted", async () => {
+    const file = "cdata-inline.xml";
+    const xml = `<root>\n  <version>1.0.0</version>\n  <notes><![CDATA[Fixes <b>bugs</b>]]></notes>\n</root>\n`;
+    await fs.writeFile(file, xml);
+    await updateFile(file, newVersion, { quiet: true });
+    const actual = (await fs.readFile(file)).toString();
+    expect(actual).toBe(xml.replace("1.0.0", newVersion));
+  });
+});
