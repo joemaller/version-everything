@@ -9,9 +9,9 @@
     "ignoreUnknown": false,
     "includes": [
       "**",
-      "!test/fixtures/**",
-      "!test/snapshots/**",
-      "!test/__snapshots__/**"
+      "!test/fixtures",
+      "!test/snapshots",
+      "!test/__snapshots__"
     ]
   },
   "formatter": {

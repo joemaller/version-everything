@@ -1,13 +1,11 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
 import fs from "fs-extra";
-
-import tmpFixture from "./lib/tmp-fixture.js";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import updateFile from "../app/update-file.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
-let newVersion = "3.14.1592";
+const newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
@@ -40,7 +38,7 @@ describe("plain text files", () => {
     const file = "file.css";
     const regex = new RegExp(
       "^\\s*(?:\\/\\/|#|\\*)*\\s*Version: " + newVersion.replace(/\./g, "\\."),
-      "im"
+      "im",
     );
     await updateFile(file, newVersion, { quiet: true });
     const newFile = await fs.readFile(file, "utf8");
@@ -52,11 +50,11 @@ describe("plain text files", () => {
     const file = "file.css";
     const regex = new RegExp(
       "v" + newVersion.replace(/\./g, "\\.") + "$",
-      "gim"
+      "gim",
     );
 
     await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-      expect(err).toBeFalsy()
+      expect(err).toBeFalsy(),
     );
     const data = await fs.readFile(file, "utf8");
     expect(data.toString()).toMatch(`v${newVersion}`);
@@ -65,7 +63,7 @@ describe("plain text files", () => {
   test("should report the previous version (php docblock comment)", async () => {
     const file = "file.php";
     const result = await updateFile(file, newVersion, { quiet: true }).catch(
-      (err) => expect(err).toBeFalsy()
+      (err) => expect(err).toBeFalsy(),
     );
 
     expect(result).toHaveProperty("oldVersion");
@@ -75,10 +73,10 @@ describe("plain text files", () => {
     const file = "file.php";
     const regex = new RegExp(
       "^\\s*(?:\\/\\/|#|\\*)*\\s*Version: " + newVersion.replace(/\./g, "\\."),
-      "im"
+      "im",
     );
     await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-      expect(err).toBeFalsy()
+      expect(err).toBeFalsy(),
     );
 
     const data = await fs.readFile(file);
@@ -98,7 +96,7 @@ describe("plain text files", () => {
   test("should report the previous version (markdown heading)", async () => {
     const file = "file.md";
     const result = await updateFile(file, newVersion, { quiet: true }).catch(
-      (err) => expect(err).toBeFalsy()
+      (err) => expect(err).toBeFalsy(),
     );
 
     expect(result).toHaveProperty("oldVersion");
@@ -108,10 +106,10 @@ describe("plain text files", () => {
     const file = "file.md";
     const regex = new RegExp(
       "^\\s*(?:\\/\\/|#|\\*)*\\s*Version: " + newVersion.replace(/\./g, "\\."),
-      "im"
+      "im",
     );
     await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-      expect(err).toBeFalsy()
+      expect(err).toBeFalsy(),
     );
     const data = await fs.readFile(file);
     expect(data.toString()).toMatch(regex);
@@ -121,7 +119,7 @@ describe("plain text files", () => {
     const file = "file-trailing-space.md";
     const regex = new RegExp(
       "Version: " + newVersion.replace(/\./g, "\\.") + "\\s+$",
-      "im"
+      "im",
     );
     const { data, oldVersion } = await updateFile(file, newVersion, {
       quiet: true,

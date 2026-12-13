@@ -140,6 +140,9 @@ describe("YAML with a prefix that doesn't match (#55)", () => {
       quiet: true,
       prefixes: ["no-such-prefix:"],
     });
-    expect(YAML.parse(result.data)).toEqual({ name: "app", version: newVersion });
+    expect(YAML.parse(result.data)).toEqual({
+      name: "app",
+      version: newVersion,
+    });
   });
 });

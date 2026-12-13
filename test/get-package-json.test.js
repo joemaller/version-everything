@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import getPackageJson from "../app/get-package-json.js";
 import tmpFixture from "./lib/tmp-fixture.js";
@@ -24,7 +24,7 @@ describe("Load a package.json file", () => {
       const packageJson = getPackageJson({ quiet: true });
       expect(packageJson).toHaveProperty(
         "packageJson.name",
-        "version-everything-test-fixture"
+        "version-everything-test-fixture",
       );
       expect(packageJson).toHaveProperty("packageJson.version", "9.8.7");
     });
@@ -54,7 +54,7 @@ describe("Load a package.json file", () => {
       });
       expect(packageJson).toHaveProperty(
         "packageJson.name",
-        "version-everything-test-fixture"
+        "version-everything-test-fixture",
       );
       expect(packageJson).toHaveProperty("packageJson.version", "9.8.7");
     });
