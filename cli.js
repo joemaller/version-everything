@@ -20,6 +20,8 @@ const argv = yargs(process.argv.slice(2))
     describe:
       "Match version strings appearing after this prefix. When combined with positional arguments (files), terminate the array with '--'.",
     type: "array",
+    // Keep number-like prefixes such as "1.0" or "2" as strings.
+    string: true,
   })
   .option("dry-run", {
     alias: "n",
@@ -46,6 +48,8 @@ const argv = yargs(process.argv.slice(2))
   .help("help")
   .alias({ help: "h" })
   .strictOptions()
+  // Keep number-like file names such as "1.0" or "2" as strings.
+  .parserConfiguration({ "parse-positional-numbers": false })
   .version().argv;
 
 try {

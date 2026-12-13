@@ -70,3 +70,71 @@ describe("CLI tests", () => {
     expect(process.exitCode).toBe(1);
   });
 });
+
+describe("CLI argument parsing", () => {
+  const originalArgv = process.argv;
+
+  afterEach(() => {
+    process.argv = originalArgv;
+  });
+
+  /**
+   * Re-import cli.js with `cliArgs` on the command line and return the
+   * object yargs parsed, as passed to parseArgs.
+   * @param {string[]} cliArgs
+   */
+  const parsedArgv = async (cliArgs) => {
+    vi.resetModules();
+    const parseArgsMock = vi.fn().mockImplementation(() => args);
+    vi.doMock("../index.js", () => ({ default: vi.fn() }));
+    vi.doMock("../app/parse-args.js", () => ({ default: parseArgsMock }));
+    process.argv = [process.argv[0], "cli.js", ...cliArgs];
+    await import("../cli.js");
+    expect(parseArgsMock).toHaveBeenCalledOnce();
+    return parseArgsMock.mock.calls[0][0];
+  };
+
+  test("A decimal-looking prefix stays a string", async () => {
+    const argv = await parsedArgv(["--prefix", "1.0"]);
+    expect(argv.prefix).toStrictEqual(["1.0"]);
+  });
+
+  test("An integer-looking prefix stays a string", async () => {
+    const argv = await parsedArgv(["--prefix", "2"]);
+    expect(argv.prefix).toStrictEqual(["2"]);
+  });
+
+  test("Mixed numeric and non-numeric prefixes all stay strings", async () => {
+    const argv = await parsedArgv([
+      "--prefix",
+      "1.0",
+      "foo:",
+      "2",
+      "1e3",
+      "0x10",
+      "007",
+      "--",
+      "file.txt",
+    ]);
+    expect(argv.prefix).toStrictEqual([
+      "1.0",
+      "foo:",
+      "2",
+      "1e3",
+      "0x10",
+      "007",
+    ]);
+    expect(argv._).toStrictEqual(["file.txt"]);
+  });
+
+  test("Non-numeric and empty prefixes are passed through unchanged", async () => {
+    const argv = await parsedArgv(["--prefix", "namespace/foo-img:", "v", ""]);
+    expect(argv.prefix).toStrictEqual(["namespace/foo-img:", "v", ""]);
+  });
+
+  test("Number-like file names stay strings", async () => {
+    const argv = await parsedArgv(["1.0", "2", "--prefix", "3", "--", "1e3"]);
+    expect(argv._).toStrictEqual(["1.0", "2", "1e3"]);
+    expect(argv.prefix).toStrictEqual(["3"]);
+  });
+});
