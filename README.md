@@ -271,10 +271,10 @@ Type: `object`
 
 XML files are read and written with [fast-xml-parser][]. The `xml` object accepts these keys:
 
-- **`keys`** – Attributes to update, see [Replacing xml attribute values](#replacing-xml-attribute-values).
-- **`spaces`** – Indentation, either a number of spaces or a string such as `"\t"`. Default: `2`.
-- **`parser`** – Options passed to fast-xml-parser's [`XMLParser`][fxp parser options].
-- **`builder`** – Options passed to [`XMLBuilder`][fxp builder options]. fast-xml-parser writes XML with [fast-xml-builder][], which is where these options are documented.
+- **`keys`** - Attributes to update, see [Replacing xml attribute values](#replacing-xml-attribute-values).
+- **`spaces`** - Indentation, either a number of spaces or a string such as `"\t"`. Default: `2`.
+- **`parser`** - Options passed to fast-xml-parser's [`XMLParser`][fxp parser options].
+- **`builder`** - Options passed to [`XMLBuilder`][fxp builder options]. fast-xml-parser writes XML with [fast-xml-builder][], which is where these options are documented.
 
 Default XML Options:
 
@@ -292,14 +292,14 @@ Entities like `&amp;` are copied through unchanged and values are kept as string
 
 Before version 1.0, XML files were processed with [xml-js][], and the `xml` object was passed straight to it. Most projects only used `spaces` or `keys`, which work as before. Other xml-js options are ignored, and version-everything logs a warning listing them.
 
-| xml-js option               | Replacement                                                                                                                               |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `spaces`                    | Unchanged.                                                                                                                                |
-| `keys`                      | Unchanged. (Not an xml-js option.)                                                                                                        |
-| `compact`                   | Remove it. Only full documents were ever supported.                                                                                       |
-| `indentCdata`               | Remove it. CDATA sections between elements are always placed on their own indented line, which matches the old default.                   |
-| `fullTagEmptyElement: true` | `builder: { suppressEmptyNode: false }`                                                                                                   |
-| `spaces: 0` (single line)   | `builder: { format: false }`                                                                                                              |
+| xml-js option               | Replacement                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spaces`                    | Unchanged.                                                                                                                                                |
+| `keys`                      | Unchanged. (Not an xml-js option.)                                                                                                                        |
+| `compact`                   | Remove it. Only full documents were ever supported.                                                                                                       |
+| `indentCdata`               | Remove it. CDATA sections between elements are always placed on their own indented line, which matches the old default.                                   |
+| `fullTagEmptyElement: true` | `builder: { suppressEmptyNode: false }`                                                                                                                   |
+| `spaces: 0` (single line)   | `builder: { format: false }`                                                                                                                              |
 | Any other xml-js option     | Remove it. Check the fast-xml-parser [`XMLParser`][fxp parser options] options and the [fast-xml-builder][fxp builder options] options for an equivalent. |
 
 Changes to XML output:

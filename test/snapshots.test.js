@@ -1,11 +1,10 @@
 // @ts-check
 
-import { describe, expect, test } from "vitest";
-
-import { fileURLToPath } from "url";
-import path from "path";
-import { readFile } from "fs/promises";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { glob } from "glob";
+import { describe, expect, test } from "vitest";
 import updateFile from "../app/update-file.js";
 
 /**
@@ -34,7 +33,7 @@ describe("Snapshot Tests:", () => {
       result = result || {};
       result.data = result.data || src;
       await expect(result.data).toMatchFileSnapshot(
-        `./__snapshots__/${path.basename(file)}`
+        `./__snapshots__/${path.basename(file)}`,
       );
     });
   });

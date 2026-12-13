@@ -15,6 +15,23 @@ import bumpYAML from "./lib/bump-yaml.js";
 import logInit from "./lib/log-init.js";
 import normalizePrefixes from "./lib/normalize-prefixes.js";
 
+/**
+ * @typedef {object} Config
+ * @property {boolean} quiet
+ * @property {boolean} dryRun
+ * @property {{ space: number, replacer: any, reviver: any, sort?: boolean }} json
+ * @property {{ spaces: number, parser?: any, builder?: any }} xml
+ * @property {{ nullStr: string }} yaml
+ * @property {(string|RegExp)[]} prefixes
+ * @property {string|string[]} [prefix] Legacy alias merged into prefixes
+ */
+
+/**
+ * @param {any} result
+ * @param {string} file
+ * @param {string} version
+ * @param {Config} config
+ */
 const writeLogResult = async (result, file, version, config) => {
   if (!result) {
     return;
@@ -34,11 +51,7 @@ const writeLogResult = async (result, file, version, config) => {
     `to ${chalk.cyan(version)}`;
 
   if (!config.dryRun) {
-    try {
-      await fs.writeFile(file, result.data);
-    } catch (err) {
-      throw err;
-    }
+    await fs.writeFile(file, result.data);
   } else {
     updateMsg = updateMsg.replace(
       /^Updated/g,
@@ -51,6 +64,7 @@ const writeLogResult = async (result, file, version, config) => {
   return result;
 };
 
+/** @type {Config} */
 const defaultOptions = {
   quiet: false,
   dryRun: false,
@@ -63,8 +77,8 @@ const defaultOptions = {
 /**
  * @param {String} file
  * @param {String} version
- * @param {Object} options
- * @returns
+ * @param {any} options
+ * @returns {Config}
  */
 const getConfig = (file, version, options) => {
   if (!file) {
@@ -94,9 +108,9 @@ const getConfig = (file, version, options) => {
  * so for files with an unrecognized or missing extension it must not be
  * trusted otherwise, and such files must never gain a `version` key this
  * way. Explicit .yml/.yaml files don't use this and keep adding one.
- * @param {String} data
- * @param {String} version
- * @param {Object} config
+ * @param {string} data
+ * @param {string} version
+ * @param {Config} config
  * @returns
  */
 const bumpYAMLWithExistingVersion = (data, version, config) => {
@@ -156,12 +170,12 @@ const updateFile = async (file, version, options = {}) => {
       // trying file as unmarked JSON
       try {
         result = bumpJSON(data, version, config);
-      } catch (err) {}
+      } catch (_err) {}
       if (!result) {
         // No result, trying file as XML
         try {
           result = bumpXML(data, version, config);
-        } catch (error) {}
+        } catch (_error) {}
       }
       if (!result) {
         // No result, trying file as plain text (RegExp). This runs before
@@ -177,7 +191,7 @@ const updateFile = async (file, version, options = {}) => {
         // @link https://github.com/joemaller/version-everything/issues/56
         try {
           result = bumpYAMLWithExistingVersion(data, version, config);
-        } catch (error) {}
+        } catch (_error) {}
       }
   }
 

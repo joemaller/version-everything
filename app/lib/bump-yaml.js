@@ -9,10 +9,11 @@ import bumpPlainText from "./bump-plain-text.js";
  *
  * @param {string} data
  * @param {string} version
- * @param {{yaml: object, prefixes: [] }} config
+ * @param {{yaml: object, prefixes: (string|RegExp)[] }} config
  * @returns
  */
 export default function (data, version, config) {
+  /** @type {{ data?: string, oldVersion?: string } | undefined} */
   let prefixData = {};
   let hasVersion = false;
 

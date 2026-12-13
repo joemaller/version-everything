@@ -1,14 +1,12 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
 import fs from "fs-extra";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import YAML from "yaml";
-
-import tmpFixture from "./lib/tmp-fixture.js";
 import updateFile from "../app/update-file.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
-let newVersion = "3.14.1592";
+const newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
@@ -26,10 +24,12 @@ const skipRealFsPermissionTests =
  * @param {string} path
  */
 const makeEaccesError = (syscall, path) =>
-  Object.assign(
-    new Error(`EACCES: permission denied, ${syscall} '${path}'`),
-    { code: "EACCES", errno: -13, syscall, path },
-  );
+  Object.assign(new Error(`EACCES: permission denied, ${syscall} '${path}'`), {
+    code: "EACCES",
+    errno: -13,
+    syscall,
+    path,
+  });
 
 const consoleLog = console.log;
 const stdoutWrite = process.stdout.write;
@@ -56,25 +56,27 @@ afterEach(() => {
 
 describe("Update a file", () => {
   test("requires a file argument", () => {
+    // @ts-expect-error intentionally calls with no arguments
     updateFile().catch((err) => expect(err.toString()).toMatch("Error"));
   });
 
   test("requires a version string argument", () => {
+    // @ts-expect-error intentionally calls with only a file argument
     updateFile("file").catch((err) => expect(err.toString()).toMatch("Error"));
   });
 
   test("should fail if options is not an object", async () => {
     await expect(updateFile("file", "1.2.3", false)).rejects.toThrow(
-      "Options should be an object"
+      "Options should be an object",
     );
     await expect(updateFile("file", "1.2.3", [])).rejects.toThrow(
-      "Options should be an object"
+      "Options should be an object",
     );
     await expect(updateFile("file", "1.2.3", [""])).rejects.toThrow(
-      "Options should be an object"
+      "Options should be an object",
     );
     await expect(updateFile("file", "1.2.3", "hello")).rejects.toThrow(
-      "Options should be an object"
+      "Options should be an object",
     );
   });
 
@@ -90,7 +92,7 @@ describe("Update a file", () => {
     test("should increment a json file without a file extension", async () => {
       const file = "naked-json";
       await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err).toBeFalsy()
+        expect(err).toBeFalsy(),
       );
 
       const json = await fs.readJson(file);
@@ -109,7 +111,7 @@ describe("Update a file", () => {
     test("should increment a yaml file without a file extension", async () => {
       const file = "naked-yaml";
       await updateFile(file, newVersion, { quiet: true }).catch(async (err) =>
-        expect(err).toBeFalsy()
+        expect(err).toBeFalsy(),
       );
       const yamlData = YAML.parse(await fs.readFile(file, "utf8"));
       expect(yamlData).toHaveProperty("version", newVersion);
@@ -210,7 +212,7 @@ describe("Update a file", () => {
     test("should report the file was un-versioned", async () => {
       const file = "no-version.json";
       const result = await updateFile(file, newVersion, { quiet: true }).catch(
-        (err) => expect(err).toBeFalsy()
+        (err) => expect(err).toBeFalsy(),
       );
       expect(result).toHaveProperty("oldVersion", undefined);
     });
@@ -218,7 +220,7 @@ describe("Update a file", () => {
     test("adds version to version-less json file", async () => {
       const file = "no-version.json";
       await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err).toBeFalsy()
+        expect(err).toBeFalsy(),
       );
       const json = await fs.readJson(file);
       expect(json).toHaveProperty("version", newVersion);
@@ -244,16 +246,13 @@ describe("Update a file", () => {
       const file = "not-really-data.txt";
       const stats = await fs.stat(file);
       const content = await fs.readFile(file, { encoding: "utf8" });
-      await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err).toBeFalsy()
-      );
+      await updateFile(file, newVersion, { quiet: true });
       const data = await fs.readFile(file);
       const newStats = await fs.stat(file);
-      delete stats.atime;
-      delete newStats.atime;
-      delete stats.atimeMs;
-      delete newStats.atimeMs;
-      expect(newStats).toStrictEqual(stats);
+      // The file should not be rewritten, even with identical content
+      expect(newStats.mtimeMs).toBe(stats.mtimeMs);
+      expect(newStats.ctimeMs).toBe(stats.ctimeMs);
+      expect(newStats.size).toBe(stats.size);
       expect(data.toString()).toEqual(content);
     });
 
@@ -265,6 +264,7 @@ describe("Update a file", () => {
   });
 
   describe("Errors and Callbacks", () => {
+    /** @type {any} */
     let output;
 
     beforeEach(() => {
@@ -277,8 +277,8 @@ describe("Update a file", () => {
 
     test("Throws an error on missing files (Callback)", () => {
       const file = "not-a-file.txt";
-      updateFile(file, newVersion, {}).catch((err) =>
-        expect(output).toMatch(/ENOENT/)
+      updateFile(file, newVersion, {}).catch((_err) =>
+        expect(output).toMatch(/ENOENT/),
       );
     });
 
@@ -338,8 +338,9 @@ describe("Update a file", () => {
     });
 
     test("Stupid test for coverage (callback is not a function)", () => {
+      // @ts-expect-error intentionally passes an extra legacy callback argument
       updateFile("file", newVersion, { quiet: true }, null).catch((err) =>
-        expect(err.toString()).toMatch("Error")
+        expect(err.toString()).toMatch("Error"),
       );
     });
 
@@ -358,6 +359,7 @@ describe("Update a file", () => {
   });
 
   describe("Test output (console.log) & Dry-run", () => {
+    /** @type {any} */
     let output;
 
     beforeEach(() => {
@@ -391,7 +393,7 @@ describe("Update a file", () => {
           (err) => {
             expect(err).toBeFalsy();
             expect(output).toBe("");
-          }
+          },
         );
       } catch (err) {
         expect(err).toBeFalsy();

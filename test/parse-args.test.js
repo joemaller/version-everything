@@ -1,11 +1,9 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
-import { resolve } from "path";
-
-import tmpFixture from "./lib/tmp-fixture.js";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import parseArgs from "../app/parse-args.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
@@ -29,7 +27,7 @@ describe("Test the CLI", () => {
   test("Call with file list", () => {
     const args = { _: ["file1.js", "file2.txt"] };
     const config = parseArgs(args);
-    expect(config.files).toHaveLength(2);
+    expect(config).toHaveProperty("files", ["file1.js", "file2.txt"]);
   });
 
   test("no arguments, pass empty object", () => {
@@ -67,11 +65,11 @@ describe("Test the CLI", () => {
 
   test("unknown options should fail", () => {
     const args = { ...fakeYargs, v: true };
-    expect(parseArgs(args)).toThrow;
+    expect(parseArgs(args)).toBe(false);
   });
 
   test("mixed unknown options should fail", () => {
     const args = { ...fakeYargs, dryRun: true, v: true };
-    expect(parseArgs(args)).toThrow;
+    expect(parseArgs(args)).toBe(false);
   });
 });

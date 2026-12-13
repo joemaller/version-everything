@@ -1,13 +1,11 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-
 import fs from "fs-extra";
-
-import tmpFixture from "./lib/tmp-fixture.js";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import updateFile from "../app/update-file.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
-let newVersion = "3.14.1592";
+const newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
@@ -43,7 +41,7 @@ describe("JSON files", () => {
   test("should increment a json file", async () => {
     const file = "file.json";
     await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-      expect(err).toBeFalsy()
+      expect(err).toBeFalsy(),
     );
     const json = await fs.readJson(file);
     expect(json).toHaveProperty("version", newVersion);
@@ -67,6 +65,7 @@ describe("JSON files", () => {
 
   test("should increment a json file, also using a replacer function", async () => {
     const file = "file.json";
+    /** @type {(key: string, value: any) => any} */
     const replacer = (key, value) => (key === "double_me" ? value * 2 : value);
     await updateFile(file, newVersion, {
       json: { replacer: replacer },
@@ -81,6 +80,7 @@ describe("JSON files", () => {
 
   test("should increment a json file, also using a reviver function", async () => {
     const file = "file.json";
+    /** @type {(key: string, value: any) => any} */
     const reviver = (key, value) => (key === "double_me" ? value * 2 : value);
     await updateFile(file, newVersion, {
       json: { reviver: reviver },
@@ -146,7 +146,10 @@ describe("JSON with a prefix that doesn't match (#55)", () => {
       quiet: true,
       prefixes: ["no-such-prefix:"],
     });
-    expect(JSON.parse(result.data)).toEqual({ name: "app", version: newVersion });
+    expect(JSON.parse(result.data)).toEqual({
+      name: "app",
+      version: newVersion,
+    });
     expect(result.oldVersion).toBe("1.0.0");
   });
 
@@ -157,6 +160,9 @@ describe("JSON with a prefix that doesn't match (#55)", () => {
       quiet: true,
       prefixes: ["no-such-prefix:"],
     });
-    expect(JSON.parse(result.data)).toEqual({ name: "app", version: newVersion });
+    expect(JSON.parse(result.data)).toEqual({
+      name: "app",
+      version: newVersion,
+    });
   });
 });

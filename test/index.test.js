@@ -1,19 +1,17 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
 import fs from "fs-extra";
-
 import { readPackageUp } from "read-package-up";
-
-import versionEverything from "../index.js";
-import updateFile from "../app/update-file.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import log from "../app/lib/log-init.js";
 import { EMPTY_PREFIX_WARNING } from "../app/lib/normalize-prefixes.js";
+import updateFile from "../app/update-file.js";
+import versionEverything from "../index.js";
 
 /**
  * utility vars for checking arguments sent to updateFile
  */
+/** @type {any} */
 let options = null;
 let newVersion = "";
 
@@ -21,7 +19,7 @@ let newVersion = "";
  * Set up mocks for  updateFile, logInit (console.log)
  */
 vi.mock("../app/update-file.js", () => ({
-  default: vi.fn((f, v, o) => {
+  default: vi.fn((_f, v, o) => {
     newVersion = v;
     options = { ...o };
     // console.log("update-file mock", { f, v, o });
@@ -43,14 +41,17 @@ describe("Index file tests", () => {
   });
 
   test("get version from package.json", async () => {
-    const { packageJson: pkg } = await readPackageUp({ normalize: false });
+    const { packageJson: pkg } =
+      /** @type {import("read-package-up").ReadResult} */ (
+        await readPackageUp({ normalize: false })
+      );
     const files = ["fake.js", "fake2.json"];
     await versionEverything({ files });
     expect(newVersion).toEqual(pkg.version);
     expect(updateFile).toHaveBeenCalledTimes(files.length);
     expect(log).toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
-      `Current version is "${pkg.version}"`
+      `Current version is "${pkg.version}"`,
     );
   });
 
@@ -138,7 +139,7 @@ describe("Index file tests", () => {
     await versionEverything({
       files,
       prefix: ["", "prefix1:"],
-      prefixes: ["prefix2:", new RegExp(""), " "],
+      prefixes: ["prefix2:", /(?:)/, " "],
     });
     expect(options.prefixes).toEqual(["prefix1:", "prefix2:", " "]);
     const warnings = consoleMock.mock.calls.filter(
@@ -172,6 +173,7 @@ describe("Index file tests", () => {
     const version = null;
     const packageJson = "./test/fixtures/package-no-version/package.json";
     await expect(
+      // @ts-expect-error intentionally passes a null version
       versionEverything({ packageJson, files, version }),
     ).rejects.toThrow(new Error("No valid SemVer version string found."));
   });
@@ -188,9 +190,9 @@ describe("Index file tests", () => {
   test("Invalid SemVer version string (package)", async () => {
     const files = ["README.md"];
     const packageJson = "./test/fixtures/package-invalid-version/package.json";
-    await expect(
-      versionEverything({ packageJson, files }),
-    ).rejects.toThrow(new Error("No valid SemVer version string found."));
+    await expect(versionEverything({ packageJson, files })).rejects.toThrow(
+      new Error("No valid SemVer version string found."),
+    );
   });
 
   test("Do nothing when args is false", async () => {
@@ -205,7 +207,7 @@ describe("Index file tests", () => {
     expect(updateFile).toHaveBeenCalledWith(
       "testfile.php",
       "4.5.6",
-      expect.anything()
+      expect.anything(),
     );
   });
 
@@ -243,7 +245,7 @@ describe("Index file tests", () => {
     await versionEverything({});
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
-      expect.stringContaining("No files to version")
+      expect.stringContaining("No files to version"),
     );
   });
 
@@ -252,7 +254,7 @@ describe("Index file tests", () => {
     await versionEverything({ packageJson });
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
-      expect.stringContaining("version-everything.config.js, or files")
+      expect.stringContaining("version-everything.config.js, or files"),
     );
   });
 
@@ -275,11 +277,12 @@ describe("Index file tests", () => {
     await versionEverything({ files: ["no-such-dir/**/*.json"] });
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
-      expect.stringContaining('No files matched "no-such-dir/**/*.json"')
+      expect.stringContaining('No files matched "no-such-dir/**/*.json"'),
     );
   });
 
   test("Run normally when args is true", async () => {
+    // @ts-expect-error intentionally passes true (runtime treats it as empty args)
     await versionEverything(true);
     expect(log).toHaveBeenCalled();
   });

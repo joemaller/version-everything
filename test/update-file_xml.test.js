@@ -95,7 +95,7 @@ describe("XML files", () => {
     expect(result.oldVersion).toBeUndefined();
   });
 
-  test("should add a version to an empty Version element", async () => {
+  test("should add a version to an empty Version element (Self-closing)", async () => {
     const file = "empty-version-self-closing.xml";
     const result = await updateFile(file, newVersion, { quiet: true });
     const actual = (await fs.readFile(file)).toString();
@@ -207,6 +207,10 @@ describe("XML files", () => {
      * Write an XML string to a file in the temp fixture dir, update it
      * and return the result and the new file contents
      */
+    /**
+     * @param {string} xml
+     * @param {Record<string, any>} [options]
+     */
     const bump = async (xml, options = {}) => {
       const file = "inline-test.xml";
       await fs.writeFile(file, xml);
@@ -298,7 +302,12 @@ describe("XML files", () => {
     test("throws when no root element is found", async () => {
       const bumpXML = (await import("../app/lib/bump-xml.js")).default;
       const dropRoot = {
-        xml: { parser: { updateTag: (tag) => (tag === "root" ? false : tag) } },
+        xml: {
+          parser: {
+            updateTag: (/** @type {string} */ tag) =>
+              tag === "root" ? false : tag,
+          },
+        },
         prefixes: [],
       };
       expect(() =>
@@ -330,7 +339,10 @@ describe("XML files", () => {
         `<root><empty/><version>1.0.0</version></root>`,
         {
           xml: {
-            parser: { updateTag: (tag) => (tag === "empty" ? "#cdata" : tag) },
+            parser: {
+              updateTag: (/** @type {string} */ tag) =>
+                tag === "empty" ? "#cdata" : tag,
+            },
           },
         },
       );

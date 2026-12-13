@@ -172,6 +172,7 @@ describe("Update prefixed versions", () => {
 
   test("empty prefix leaves unrelated versions in place", async () => {
     const file = "readme-with-docker-image-tag.md";
+    /** @type {string[]} */
     const messages = [];
     console.log = (...args) => messages.push(args.map(String).join(" "));
     const result = await updateFile(file, newVersion, {
@@ -185,6 +186,7 @@ describe("Update prefixed versions", () => {
 
   test("quiet suppresses the empty prefix warning", async () => {
     const file = "readme-with-docker-image-tag.md";
+    /** @type {string[]} */
     const messages = [];
     console.log = (...args) => messages.push(args.map(String).join(" "));
     await updateFile(file, newVersion, {
@@ -222,6 +224,10 @@ describe("Update prefixed versions", () => {
  * @link https://github.com/joemaller/version-everything/issues/53
  */
 describe("Prefixes with capture groups (#53)", () => {
+  /**
+   * @param {string} data
+   * @param {(string|RegExp)[]} prefixes
+   */
   const bump = (data, prefixes) =>
     bumpPlainText(data, newVersion, { prefixes });
 

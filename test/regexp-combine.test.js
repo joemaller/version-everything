@@ -1,6 +1,6 @@
 // @ts-check
 
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import combineRegexp from "../app/lib/regexp-escape-combine.js";
 
@@ -24,6 +24,7 @@ describe("Combine Strings", () => {
   });
 
   test("Deal with empty array", () => {
+    /** @type {string[]} */
     const input = [];
     const expected = "";
     expect(combineRegexp(input)).toBe(expected);
@@ -43,8 +44,10 @@ describe("Combine Strings", () => {
 
   test("Deal with array containing other stuff", () => {
     const input = [true, false, { a: 12 }, [1, 2, 3], [{ a: "dog" }]];
-    const expected = "";
-    expect(() => combineRegexp(input)).toThrow();
+    expect(() =>
+      // Intentionally passes non-strings to verify it throws.
+      combineRegexp(/** @type {any} */ (input)),
+    ).toThrow();
   });
 
   test("Escape and combine an array of many strings", () => {

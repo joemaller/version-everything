@@ -34,6 +34,7 @@
   "scripts": {
     "test": "vitest",
     "test:ci": "vitest run",
+    "typecheck": "tsc",
     "version": "node cli.js README.md && git add -u"
   },
   "dependencies": {
@@ -52,9 +53,14 @@
     "yargs": "^18.2.0"
   },
   "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/lodash.isplainobject": "^4.0.9",
+    "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
+    "@types/yargs": "^17.0.35",
     "@vitest/coverage-v8": "^5.1.2",
     "tmp": "^0.2.7",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "engines": {
