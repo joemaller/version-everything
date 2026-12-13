@@ -18,7 +18,7 @@ let newVersion = "";
  * Set up mocks for  updateFile, logInit (console.log)
  */
 vi.mock("../app/update-file.js", () => ({
-  default: vi.fn((f, v, o) => {
+  default: vi.fn((_f, v, o) => {
     newVersion = v;
     options = { ...o };
     // console.log("update-file mock", { f, v, o });

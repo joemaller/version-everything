@@ -187,7 +187,7 @@ describe("Update a file", () => {
 
     test("Throws an error on missing files (Callback)", () => {
       const file = "not-a-file.txt";
-      updateFile(file, newVersion, {}).catch((err) =>
+      updateFile(file, newVersion, {}).catch((_err) =>
         expect(output).toMatch(/ENOENT/),
       );
     });

@@ -1,7 +1,7 @@
 // @ts-check
 
 import fs from "fs-extra";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import updateFile from "../app/update-file.js";
 import tmpFixture from "./lib/tmp-fixture.js";
 

@@ -48,10 +48,10 @@ describe("plain text files", () => {
 
   test("should increment a v0.0.0 style version at the end of a line in a plain text file (css block comment)", async () => {
     const file = "file.css";
-    const regex = new RegExp(
-      "v" + newVersion.replace(/\./g, "\\.") + "$",
-      "gim",
-    );
+    // const regex = new RegExp(
+    //   "v" + newVersion.replace(/\./g, "\\.") + "$",
+    //   "gim",
+    // );
 
     await updateFile(file, newVersion, { quiet: true }).catch((err) =>
       expect(err).toBeFalsy(),

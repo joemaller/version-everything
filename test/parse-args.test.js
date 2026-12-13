@@ -1,11 +1,9 @@
 // @ts-check
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
-import { resolve } from "path";
-
-import tmpFixture from "./lib/tmp-fixture.js";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import parseArgs from "../app/parse-args.js";
+import tmpFixture from "./lib/tmp-fixture.js";
 
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";

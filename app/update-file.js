@@ -33,11 +33,7 @@ const writeLogResult = async (result, file, version, config) => {
     `to ${chalk.cyan(version)}`;
 
   if (!config.dryRun) {
-    try {
-      await fs.writeFile(file, result.data);
-    } catch (err) {
-      throw err;
-    }
+    await fs.writeFile(file, result.data);
   } else {
     updateMsg = updateMsg.replace(
       /^Updated/g,
@@ -135,12 +131,12 @@ const updateFile = async (file, version, options = {}) => {
       // trying file as unmarked JSON
       try {
         result = bumpJSON(data, version, config);
-      } catch (err) {}
+      } catch (_err) {}
       if (!result) {
         // No result, trying file as XML
         try {
           result = bumpXML(data, version, config);
-        } catch (error) {}
+        } catch (_error) {}
       }
       if (!result) {
         // No result, trying file as YAML
@@ -148,7 +144,7 @@ const updateFile = async (file, version, options = {}) => {
         // @link https://github.com/joemaller/version-everything/issues/40
         try {
           result = bumpYAML(data, version, config);
-        } catch (error) {}
+        } catch (_error) {}
       }
       if (!result) {
         // No result, trying file as plain text (RegExp)

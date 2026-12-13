@@ -200,7 +200,7 @@ export default (data, version, config) => {
       const textNode = child[CDATA].find((n) => TEXT in n);
       const cdata = textNode && bumpPlainText(textNode[TEXT], version, config);
 
-      if (cdata && cdata.data) {
+      if (cdata?.data) {
         hasCdata = true;
         oldVersion = cdata.oldVersion;
         textNode[TEXT] = cdata.data;
@@ -318,7 +318,7 @@ export default (data, version, config) => {
 
   newXml = newXml.replace(
     new RegExp(`<!--${placeholderPrefix}(\\d+|doctype)-->`, "g"),
-    (match, id) => (id === "doctype" ? doctype : held[Number(id)]),
+    (_match, id) => (id === "doctype" ? doctype : held[Number(id)]),
   );
 
   // Keep the source file's trailing newline

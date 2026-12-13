@@ -95,7 +95,7 @@ describe("XML files", () => {
     expect(result.oldVersion).toBeUndefined();
   });
 
-  test("should add a version to an empty Version element", async () => {
+  test("should add a version to an empty Version element (Self-closing)", async () => {
     const file = "empty-version-self-closing.xml";
     const result = await updateFile(file, newVersion, { quiet: true });
     const actual = (await fs.readFile(file)).toString();
