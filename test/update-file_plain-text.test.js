@@ -131,5 +131,65 @@ describe("plain text files", () => {
     expect(oldVersion).not.toEqual(newVersion);
   });
 
+  // Each expected output is the input with only `1.0.0` replaced, so the
+  // opener, closer and all other surrounding text must be preserved exactly.
+  test.each([
+    ["single-line CSS block comment", "/* Version: 1.0.0 */\n"],
+    ["CSS docblock opener", "/** Version: 1.0.0 */\n"],
+    ["CSS block opener without a closer", "/* Version: 1.0.0\n"],
+    ["CSS block closer without an opener", "Version: 1.0.0 */\n"],
+    ["CSS block comment without spaces", "/*Version:1.0.0*/\n"],
+    [
+      "CSS block comment without a space before the closer",
+      "/* Version: 1.0.0*/\n",
+    ],
+    ["lowercase CSS block comment", "/* version: 1.0.0 */\n"],
+    [
+      "indented CSS block comment with trailing spaces",
+      "  /* Version: 1.0.0 */  \n",
+    ],
+    ["Version without a colon in a CSS block comment", "/* Version 1.0.0 */\n"],
+    ["bare Version line", "Version: 1.0.0\n"],
+    ["docblock Version line", " * Version: 1.0.0\n"],
+    ["line comment Version", "// Version: 1.0.0\n"],
+    ["hash comment Version", "# Version: 1.0.0\n"],
+    ["markdown heading Version", "### Version: 1.0.0\n"],
+    [
+      "Version line inside a multi-line CSS block comment",
+      "/*\nVersion: 1.0.0\n*/\n",
+    ],
+  ])("should update a %s as plain text", async (_label, input) => {
+    const file = "case.css";
+    await fs.writeFile(file, input, "utf8");
+    const result = await updateFile(file, newVersion, { quiet: true });
+    expect(result.oldVersion).toBe("1.0.0");
+    expect(await fs.readFile(file, "utf8")).toBe(
+      input.replace("1.0.0", newVersion),
+    );
+  });
+
+  test.each([
+    ["trailing text after the closer", "Version: 1.0.0 */ extra\n"],
+    ["trailing text after a CSS block comment", "/* Version: 1.0.0 */ extra\n"],
+    ["trailing text after the version", "Version: 1.0.0 extra\n"],
+    ["trailing text before the closer", "/* Version: 1.0.0 extra */\n"],
+    ["a lone star after the version", "Version: 1.0.0 *\n"],
+    ["a lone slash after the version", "Version: 1.0.0 /\n"],
+    ["a spaced closer", "Version: 1.0.0 * /\n"],
+    ["a second closer", "Version: 1.0.0 */ */\n"],
+    ["text before the CSS block opener", "x /* Version: 1.0.0 */\n"],
+    [
+      "a second CSS block comment on the same line",
+      "/* Version: 1.0.0 */ /* Version: 9.9.9 */\n",
+    ],
+    ["a different label in a CSS block comment", "/* NotVersion: 1.0.0 */\n"],
+  ])("should leave a version with %s unchanged", async (_label, input) => {
+    const file = "case.css";
+    await fs.writeFile(file, input, "utf8");
+    const result = await updateFile(file, newVersion, { quiet: true });
+    expect(result).toBe(undefined);
+    expect(await fs.readFile(file, "utf8")).toBe(input);
+  });
+
   test.skip("should update yaml frontmatter versions and text version strings in markdown documents", () => {});
 });

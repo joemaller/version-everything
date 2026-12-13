@@ -64,6 +64,7 @@ Some structured data files may be formatted using default settings.
 In text files, the following version strings will be updated.
 
 - `Version: 1.2.34`
+- `/* Version: 1.2.34 */` (single-line CSS block comments)
 - `### Version: 2.34.5` (Markdown headings)
 - `* @version 4.5.67` and `/** @version 4.5.67 */` ([PHPDoc tags](https://docs.phpdoc.org/guide/references/phpdoc/tags/version.html#version))
 - `v0.6.0` (At end-of-line)

@@ -160,17 +160,17 @@ describe("Update a file", () => {
       expect(after).toBe(before.replace("1.0.0", newVersion));
     });
 
-    test("leaves a one-line CSS version comment unchanged", async () => {
+    test("should increment a one-line CSS version comment as plain text", async () => {
       // .css is not in app/extension-map.js, so this file takes the default
-      // branch, and the plain-text patterns do not match
-      // `/* Version: 1.0.0 */`. The old YAML-first fallback parsed it as a
-      // mapping and appended a `version:` line, corrupting the file; gated
-      // YAML (top-level `version` key required) leaves it untouched.
+      // branch, where YAML would parse it as a mapping and add a version
+      // key instead of updating the comment. The plain-text pattern now
+      // matches the `/*` opener and `*/` closer on the single line.
       const file = "one-line-version.css";
-      const before = await fs.readFile(file);
+      const before = await fs.readFile(file, "utf8");
       const result = await updateFile(file, newVersion, { quiet: true });
-      expect(result).toBe(undefined);
-      expect(await fs.readFile(file)).toEqual(before);
+      const after = await fs.readFile(file, "utf8");
+      expect(result.oldVersion).toBe("1.0.0");
+      expect(after).toBe(before.replace("1.0.0", newVersion));
     });
 
     test("leaves an extensionless Dockerfile without a version unchanged", async () => {
