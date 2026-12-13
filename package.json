@@ -1,11 +1,28 @@
 {
   "name": "version-everything",
   "version": "0.12.2",
-  "description": "Use npm to version all kinds of projects, not just javascript.",
+  "description": "Sync your package.json version into any file: JSON, YAML, XML, plists, Dockerfiles, PHP, CSS, Markdown and other text files.",
   "keywords": [
-    "npm",
+    "bump-version",
+    "bump",
+    "cli",
+    "css",
+    "dockerfile",
+    "json",
+    "markdown",
+    "npm-version",
+    "php",
+    "plist",
+    "release-automation",
+    "release",
     "semver",
-    "version"
+    "sync-version",
+    "version-bump",
+    "version",
+    "versioning",
+    "wordpress",
+    "xml",
+    "yaml"
   ],
   "homepage": "https://github.com/joemaller/version-everything#readme",
   "bugs": {
@@ -18,11 +35,11 @@
   "license": "MIT",
   "author": "Joe Maller <joe@joemaller.com> (http://www.joemaller.com)",
   "type": "module",
-  "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./package.json": "./package.json"
   },
+  "main": "index.js",
   "bin": {
     "version-everything": "cli.js"
   },
@@ -65,8 +82,5 @@
   },
   "engines": {
     "node": ">=22.18"
-  },
-  "allowScripts": {
-    "fsevents@2.3.3": true
   }
 }
