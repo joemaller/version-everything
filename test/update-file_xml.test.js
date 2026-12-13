@@ -51,7 +51,7 @@ describe("XML files", () => {
     const actual = await fs.readFile(file);
 
     expect(actual.toString()).toMatch(`<version>${newVersion}</version>`);
-    expect(result.oldVersion).toBeUndefined;
+    expect(result.oldVersion).toBeUndefined();
   });
 
   test("Should not add a second version element if one already exists", async () => {

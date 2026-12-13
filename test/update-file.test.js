@@ -10,13 +10,6 @@ const newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
-// Real-filesystem permission tests rely on the kernel enforcing mode bits.
-// Root bypasses those checks (CAP_DAC_OVERRIDE), and Windows chmod does not
-// model Unix modes, so those tests are skipped there. The mocked-EACCES
-// tests below cover our error handling deterministically in every environment.
-const skipRealFsPermissionTests =
-  process.platform === "win32" || process.getuid?.() === 0;
-
 /**
  * Build an error shaped like a Node fs permission failure.
  * @param {string} syscall
@@ -54,14 +47,16 @@ afterEach(() => {
 });
 
 describe("Update a file", () => {
-  test("requires a file argument", () => {
+  test("requires a file argument", async () => {
     // @ts-expect-error intentionally calls with no arguments
-    updateFile().catch((err) => expect(err.toString()).toMatch("Error"));
+    await expect(updateFile()).rejects.toThrow("A file argument is required.");
   });
 
-  test("requires a version string argument", () => {
+  test("requires a version string argument", async () => {
     // @ts-expect-error intentionally calls with only a file argument
-    updateFile("file").catch((err) => expect(err.toString()).toMatch("Error"));
+    await expect(updateFile("file")).rejects.toThrow(
+      "A version argument (string) is required.",
+    );
   });
 
   test("should fail if options is not an object", async () => {
@@ -202,17 +197,13 @@ describe("Update a file", () => {
   describe("Files without versions", () => {
     test("should report the file was un-versioned", async () => {
       const file = "no-version.json";
-      const result = await updateFile(file, newVersion, { quiet: true }).catch(
-        (err) => expect(err).toBeFalsy(),
-      );
+      const result = await updateFile(file, newVersion, { quiet: true });
       expect(result).toHaveProperty("oldVersion", undefined);
     });
 
     test("adds version to version-less json file", async () => {
       const file = "no-version.json";
-      await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err).toBeFalsy(),
-      );
+      await updateFile(file, newVersion, { quiet: true });
       const json = await fs.readJson(file);
       expect(json).toHaveProperty("version", newVersion);
     });
@@ -298,20 +289,6 @@ describe("Update a file", () => {
     //     });
     //   }));
 
-    // Real-fs integration companions to the mocked-EACCES tests below.
-    // Skipped as root / on Windows, where chmod-based EACCES cannot be
-    // relied on (see skipRealFsPermissionTests).
-    test.skipIf(skipRealFsPermissionTests)(
-      "Throws an error when unable to read files (permissions, Promise)",
-      async () => {
-        const file = "file.json";
-        await fs.chmod(file, "0377");
-        await expect(
-          updateFile(file, newVersion, { quiet: false }),
-        ).rejects.toThrow(/EACCES/);
-      },
-    );
-
     test("Rejects when unable to read files (mocked EACCES)", async () => {
       const file = "file.json";
       const before = await fs.readFile(file, "utf8");
@@ -341,25 +318,16 @@ describe("Update a file", () => {
       await updateFile(file, newVersion, { quiet: false });
     });
 
-    test("Stupid test for coverage (callback is not a function)", () => {
-      // @ts-expect-error intentionally passes an extra legacy callback argument
-      updateFile("file", newVersion, { quiet: true }, null).catch((err) =>
-        expect(err.toString()).toMatch("Error"),
+    test("Ignores an extra legacy callback argument", async () => {
+      const result = await updateFile(
+        "file.json",
+        newVersion,
+        { quiet: true },
+        // @ts-expect-error intentionally passes an extra legacy callback argument
+        null,
       );
+      expect(result).toHaveProperty("oldVersion", "44.33.22");
     });
-
-    test.skipIf(skipRealFsPermissionTests)(
-      "Fail to update read-only file",
-      async () => {
-        const file = "file.json";
-        await fs.chmod(file, 0o444);
-        // rejects.toThrow (not .catch/expect) so a succeeding update
-        // fails this test instead of passing vacuously.
-        await expect(
-          updateFile(file, newVersion, { quiet: true }),
-        ).rejects.toThrow(/EACCES/);
-      },
-    );
   });
 
   /**
@@ -414,46 +382,22 @@ describe("Update a file", () => {
 
     test("should be loud", async () => {
       const file = "file.json";
-      try {
-        await updateFile(file, newVersion, {}).catch((err) => {
-          expect(err).toBeFalsy();
-          expect(output).not.toBe("");
-        });
-      } catch (err) {
-        expect(err).toBeFalsy();
-      }
+      await updateFile(file, newVersion, {});
+      expect(output).not.toBe("");
     });
 
     test("should be quiet, even if dryRun is true", async () => {
       const file = "file.json";
-      try {
-        await updateFile(file, newVersion, { quiet: true, dryRun: true }).catch(
-          (err) => {
-            expect(err).toBeFalsy();
-            expect(output).toBe("");
-          },
-        );
-      } catch (err) {
-        expect(err).toBeFalsy();
-      }
+      await updateFile(file, newVersion, { quiet: true, dryRun: true });
+      expect(output).toBe("");
     });
 
-    test("shows the file, current version and updated version", () => {
+    test("shows the file, current version and updated version", async () => {
       const file = "file.json";
-      return updateFile(file, newVersion, {})
-        .then((result) => {
-          expect(output).toEqual(expect.stringContaining(file));
-          expect(output).toEqual(expect.stringContaining(newVersion));
-          expect(output).toEqual(expect.stringContaining(result.oldVersion));
-        })
-        .catch((err) => expect(err).toBeFalsy());
-    });
-
-    test("dry-run should not change source file", async () => {
-      const file = "file.json";
-      const rawData = await fs.readFile(file, "utf8");
-      const newData = await fs.readFile(file, "utf8");
-      expect(newData).toEqual(rawData);
+      const result = await updateFile(file, newVersion, {});
+      expect(output).toEqual(expect.stringContaining(file));
+      expect(output).toEqual(expect.stringContaining(newVersion));
+      expect(output).toEqual(expect.stringContaining(result.oldVersion));
     });
 
     test("dry-run should not change the source file", async () => {

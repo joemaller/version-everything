@@ -42,7 +42,7 @@ A small Node.js CLI and library that writes one version string (from `package.js
 - Reuse the existing typedefs instead of redefining shapes: `Config` in `app/update-file.js` (the canonical config shape), `ParsedArgs` in `app/parse-args.js`, `XmlNode`/`XmlConfig` in `app/lib/bump-xml.js`.
 - Callback parameters need explicit types — a contextual `any` does **not** suppress implicit-any errors. Annotate inline, e.g. `(/** @type {string} */ tag) => ...`.
 - For deliberate violations in tests (wrong-arity calls, junk arguments), use `// @ts-expect-error <reason>` directly above the erroring line or argument. TypeScript errors on unused directives, so this also catches stale suppressions. Don't use it to hide ordinary annotation gaps.
-- `parseArgs()` returns `false` for the version flag — callers and tests must narrow before accessing properties. `bumpPlainText()` returns `undefined` when nothing matches.
+- `bumpPlainText()` returns `undefined` when nothing matches.
 - `fs.Stats` fields are required, so `delete stats.atime` is TS2790. Strip fields by destructuring (`const { atime, atimeMs, ...rest } = stats`) when comparing.
 - fast-xml-parser `preserveOrder` nodes are loosely shaped (`Record<string, any>`), and `nodeName()` can return `undefined` — guard or cast before indexing.
 
