@@ -113,3 +113,33 @@ describe("YAML files", () => {
     expect(data).not.toMatch(`Version: ${newVersion}`);
   });
 });
+
+/**
+ * A prefix that doesn't match anything in the file used to crash the YAML
+ * handler instead of falling back to the parsed document.
+ * @link https://github.com/joemaller/version-everything/issues/55
+ */
+describe("YAML with a prefix that doesn't match (#55)", () => {
+  test("Adds a version key and leaves other versions alone", async () => {
+    const file = "unmatched-prefix.yml";
+    await fs.writeFile(file, "image: app:1.0.0\n");
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["no-such-prefix:"],
+    });
+    expect(YAML.parse(result.data)).toEqual({
+      image: "app:1.0.0",
+      version: newVersion,
+    });
+  });
+
+  test("Adds a version key when the file has no version at all", async () => {
+    const file = "unmatched-prefix-no-version.yml";
+    await fs.writeFile(file, "name: app\n");
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["no-such-prefix:"],
+    });
+    expect(YAML.parse(result.data)).toEqual({ name: "app", version: newVersion });
+  });
+});
