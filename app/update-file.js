@@ -138,55 +138,69 @@ const updateFile = async (file, version, options = {}) => {
   const data = await fs.readFile(file, "utf8");
   const ext = path.extname(file).toLowerCase().slice(1);
 
-  switch (true) {
-    case extensions.json.includes(ext):
-      result = bumpJSON(data, version, config);
-      break;
-
-    case extensions.xml.includes(ext):
-      result = bumpXML(data, version, config);
-      break;
-
-    case extensions.plist.includes(ext):
-      result = bumpPlist(data, version, config);
-      break;
-
-    case extensions.yaml.includes(ext):
-      result = bumpYAML(data, version, config);
-      break;
-
-    case extensions.text.includes(ext):
-      result = bumpPlainText(data, version, config);
-      break;
-
-    default:
-      // no extension match
-      // trying file as unmarked JSON
-      try {
+  /**
+   * A file that can't be parsed or updated rejects with the file's name, so
+   * the message makes sense when several files are processed at once.
+   * @link https://github.com/joemaller/version-everything/issues/65
+   */
+  try {
+    switch (true) {
+      case extensions.json.includes(ext):
         result = bumpJSON(data, version, config);
-      } catch (_err) {}
-      if (!result) {
-        // No result, trying file as XML
-        try {
-          result = bumpXML(data, version, config);
-        } catch (_error) {}
-      }
-      if (!result) {
-        // No result, trying file as plain text (RegExp). This runs before
-        // YAML because YAML is very permissive (#40, #56): almost any text
-        // parses as YAML, so trying it first could rewrite or collapse
-        // files that are really plain text, such as Dockerfiles.
+        break;
+
+      case extensions.xml.includes(ext):
+        result = bumpXML(data, version, config);
+        break;
+
+      case extensions.plist.includes(ext):
+        result = bumpPlist(data, version, config);
+        break;
+
+      case extensions.yaml.includes(ext):
+        result = bumpYAML(data, version, config);
+        break;
+
+      case extensions.text.includes(ext):
         result = bumpPlainText(data, version, config);
-      }
-      if (!result) {
-        // No result, trying file as YAML, but only if it already parses as
-        // a mapping with a top-level `version` key. Files with an
-        // unrecognized or missing extension never gain a `version` key.
-        // @link https://github.com/joemaller/version-everything/issues/56
+        break;
+
+      default:
+        // no extension match
+        // trying file as unmarked JSON
         try {
-          result = bumpYAMLWithExistingVersion(data, version, config);
-        } catch (_error) {}
-      }
+          result = bumpJSON(data, version, config);
+        } catch (_err) {}
+        if (!result) {
+          // No result, trying file as XML
+          try {
+            result = bumpXML(data, version, config);
+          } catch (_error) {}
+        }
+        if (!result) {
+          // No result, trying file as plain text (RegExp). This runs before
+          // YAML because YAML is very permissive (#40, #56): almost any text
+          // parses as YAML, so trying it first could rewrite or collapse
+          // files that are really plain text, such as Dockerfiles.
+          result = bumpPlainText(data, version, config);
+        }
+        if (!result) {
+          // No result, trying file as YAML, but only if it already parses as
+          // a mapping with a top-level `version` key. Files with an
+          // unrecognized or missing extension never gain a `version` key.
+          // @link https://github.com/joemaller/version-everything/issues/56
+          try {
+            result = bumpYAMLWithExistingVersion(data, version, config);
+          } catch (_error) {}
+        }
+    }
+  } catch (err) {
+    throw new Error(
+      `Unable to update ${file}: ${/** @type {Error} */ (err).message}`,
+      {
+        cause: err,
+      },
+    );
   }
 
   return writeLogResult(result, file, version, config);

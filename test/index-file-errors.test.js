@@ -81,6 +81,18 @@ describe("Files that can't be read (#86)", () => {
     );
   });
 
+  // @link https://github.com/joemaller/version-everything/issues/65
+  test("Rejects with the file's name when a file can't be parsed", async () => {
+    await fs.writeFile("malformed.json", '{"version":');
+    await expect(
+      versionEverything({
+        version,
+        quiet: true,
+        files: ["file.json", "malformed.json"],
+      }),
+    ).rejects.toThrow(/^Unable to update malformed\.json: /);
+  });
+
   test("Rejects with an AggregateError naming every file that failed", async () => {
     const result = versionEverything({
       version,

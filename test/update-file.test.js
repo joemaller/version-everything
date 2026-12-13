@@ -362,6 +362,40 @@ describe("Update a file", () => {
     );
   });
 
+  /**
+   * A file that can't be parsed rejects with an error that names the file,
+   * keeping the parser's own error as the cause. Read and write errors
+   * already include the path.
+   * @link https://github.com/joemaller/version-everything/issues/65
+   */
+  describe("Files that can't be parsed (#65)", () => {
+    test.each([
+      ["JSON", "malformed.json", '{"version":', /Unexpected end of JSON/],
+      ["XML", "malformed.xml", "<a><b></a>", /Invalid XML/],
+      ["YAML", "malformed.yml", "version: [1,\n", /Flow sequence/],
+      ["plist", "malformed.plist", "<plist><dict>", /Unable to parse plist/],
+    ])(
+      "Rejects with the file name for malformed %s",
+      async (_type, file, contents, reason) => {
+        await fs.writeFile(file, contents);
+        // The plist library's XML parser reports errors to console.error
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const writeFile = vi.spyOn(fs, "writeFile");
+
+        const err = await updateFile(file, newVersion, { quiet: true }).catch(
+          (/** @type {any} */ e) => e,
+        );
+
+        expect(err).toBeInstanceOf(Error);
+        expect(err.message).toMatch(new RegExp(`^Unable to update ${file}: `));
+        expect(err.message).toMatch(reason);
+        expect(err.cause).toBeInstanceOf(Error);
+        expect(writeFile).not.toHaveBeenCalled();
+        expect(await fs.readFile(file, "utf8")).toBe(contents);
+      },
+    );
+  });
+
   describe("Test output (console.log) & Dry-run", () => {
     /** @type {any} */
     let output;
