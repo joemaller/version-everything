@@ -80,12 +80,13 @@ When any prefix remains, structured data files are processed first as plain text
 
 ### version-everything config files
 
-This project uses [cosmiconfig](https://www.npmjs.com/package/cosmiconfig) to load config files. The file-key should be `version-everything`, so files like `.version-everythingrc` or `.version-everythingrc.js` will work.
+This project uses [cosmiconfig](https://www.npmjs.com/package/cosmiconfig) to load config files. The file-key should be `version-everything`, so files like `.version-everythingrc` or `.version-everythingrc.js` will work. JSON (a `version-everything` key in `package.json`, or a `.version-everythingrc.json` file), YAML, CommonJS, and ES module configs are all supported.
 
-Config files should export a simple JS object and look something like this (a config file which only exports an array will be treated as the list of files):
+Config files should export a simple JS object and look something like this (a config file which only exports an array will be treated as the list of files). In an ES module project (`"type": "module"`), use `export default` in a `.js` or `.mjs` config file:
 
 ```js
-module.exports = {
+// version-everything.config.js (or version-everything.config.mjs)
+export default {
   files: ["README.md", "example_wordpress_plugin.php", "styles.css"],
   prefix: /* a string, regexp literal or mixed array of either */
   json: {
@@ -99,6 +100,8 @@ module.exports = {
   },
 };
 ```
+
+In a CommonJS project, the same object can be exported with `module.exports` from a `.js` config file, or from a `.cjs` config file (`version-everything.config.cjs`) in any project type.
 
 ### Replacing xml attribute values
 
@@ -133,7 +136,10 @@ Version-everything can be used like any other esm Node module. The version strin
 ```js
 import versionEverything from "version-everything";
 
-versionEverything({ files: ["README.md", "file.json"], json: { space: 4 } });
+await versionEverything({
+  files: ["README.md", "file.json"],
+  json: { space: 4 },
+});
 ```
 
 This project is [pure ESM](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c).
@@ -173,6 +179,8 @@ Files with the following extensions will be recognized as structured text and pa
 ## API
 
 ### versionEverything([options])
+
+Returns a Promise that resolves when all files have been processed. Errors (invalid version, unreadable `package.json`, config load failures, and per-file parse/write failures) reject the returned Promise.
 
 All keys are optional. `options.files` is _practically_ required, without a list of files there's nothing to do.
 
