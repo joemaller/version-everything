@@ -132,3 +132,31 @@ describe("JSON files", () => {
     expect(Object.keys(JSON.parse(result.data))[0]).toBe("name");
   });
 });
+
+/**
+ * A prefix that doesn't match anything in the file used to crash the JSON
+ * handler instead of falling back to the parsed document.
+ * @link https://github.com/joemaller/version-everything/issues/55
+ */
+describe("JSON with a prefix that doesn't match (#55)", () => {
+  test("Updates the version key when the prefix isn't found", async () => {
+    const file = "unmatched-prefix.json";
+    await fs.writeFile(file, '{"name":"app","version":"1.0.0"}\n');
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["no-such-prefix:"],
+    });
+    expect(JSON.parse(result.data)).toEqual({ name: "app", version: newVersion });
+    expect(result.oldVersion).toBe("1.0.0");
+  });
+
+  test("Adds a version key when the file has no version at all", async () => {
+    const file = "unmatched-prefix-no-version.json";
+    await fs.writeFile(file, '{"name":"app"}\n');
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["no-such-prefix:"],
+    });
+    expect(JSON.parse(result.data)).toEqual({ name: "app", version: newVersion });
+  });
+});
