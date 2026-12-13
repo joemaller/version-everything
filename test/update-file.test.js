@@ -114,6 +114,96 @@ describe("Update a file", () => {
       const yamlData = YAML.parse(await fs.readFile(file, "utf8"));
       expect(yamlData).toHaveProperty("version", newVersion);
     });
+
+    test("should increment a yaml file without a file extension when plain text does not match", async () => {
+      // The quoted version means the plain-text patterns find no match, so
+      // this exercises the gated YAML path in the default branch.
+      const file = "naked-yaml-quoted-version";
+      const result = await updateFile(file, newVersion, { quiet: true });
+      const yamlData = YAML.parse(await fs.readFile(file, "utf8"));
+      expect(result.oldVersion).toBe("77.88.99");
+      expect(yamlData).toHaveProperty("version", newVersion);
+      expect(yamlData).toHaveProperty("name", "Naked Yaml Quoted Version");
+    });
+
+    test("should increment an extensionless Dockerfile as plain text", async () => {
+      const file = "Dockerfile";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      const after = await fs.readFile(file, "utf8");
+      expect(result.oldVersion).toBe("1.2.3");
+      expect(after).toBe(before.replace("1.2.3", newVersion));
+    });
+
+    test("should increment an extensionless Dockerfile whose LABEL line parses as a YAML mapping as plain text", async () => {
+      // The colon-space inside the quoted description makes YAML parse the
+      // LABEL line as a mapping, so the old YAML-first default branch
+      // appended a `version:` key and left the LABEL version untouched.
+      // Trying plain text first replaces the LABEL version instead.
+      const file = "Dockerfile-label-mapping";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      const after = await fs.readFile(file, "utf8");
+      expect(result.oldVersion).toBe("1.2.3");
+      expect(after).toBe(before.replace("1.2.3", newVersion));
+    });
+
+    test("should increment a one-line version comment with an unknown extension as plain text", async () => {
+      // .foo is not in app/extension-map.js, so this file takes the default
+      // branch, where YAML would parse it as a mapping and add a version
+      // key instead of updating the comment.
+      const file = "version-comment.foo";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      const after = await fs.readFile(file, "utf8");
+      expect(result.oldVersion).toBe("1.0.0");
+      expect(after).toBe(before.replace("1.0.0", newVersion));
+    });
+
+    test("leaves a one-line CSS version comment unchanged", async () => {
+      // .css is not in app/extension-map.js, so this file takes the default
+      // branch, and the plain-text patterns do not match
+      // `/* Version: 1.0.0 */`. The old YAML-first fallback parsed it as a
+      // mapping and appended a `version:` line, corrupting the file; gated
+      // YAML (top-level `version` key required) leaves it untouched.
+      const file = "one-line-version.css";
+      const before = await fs.readFile(file);
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result).toBe(undefined);
+      expect(await fs.readFile(file)).toEqual(before);
+    });
+
+    test("leaves an extensionless Dockerfile without a version unchanged", async () => {
+      const file = "Dockerfile-no-version";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result).toBe(undefined);
+      expect(await fs.readFile(file, "utf8")).toBe(before);
+    });
+
+    test("does not add a version key to an extensionless yaml mapping without one", async () => {
+      const file = "naked-yaml-no-version";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result).toBe(undefined);
+      expect(await fs.readFile(file, "utf8")).toBe(before);
+    });
+
+    test("leaves an extensionless yaml list unchanged", async () => {
+      const file = "naked-yaml-list";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result).toBe(undefined);
+      expect(await fs.readFile(file, "utf8")).toBe(before);
+    });
+
+    test("leaves an extensionless file with invalid yaml unchanged", async () => {
+      const file = "naked-invalid-yaml";
+      const before = await fs.readFile(file, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result).toBe(undefined);
+      expect(await fs.readFile(file, "utf8")).toBe(before);
+    });
   });
 
   describe("Files without versions", () => {

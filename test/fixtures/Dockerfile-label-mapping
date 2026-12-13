@@ -1,0 +1,2 @@
+# syntax=docker/dockerfile:1
+LABEL version="1.2.3" description="My app: does things"

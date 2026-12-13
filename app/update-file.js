@@ -4,6 +4,7 @@ import path from "node:path";
 import chalk from "chalk";
 import fs from "fs-extra";
 import isPlainObject from "lodash.isplainobject";
+import YAML from "yaml";
 import extensions from "./extension-map.js";
 import bumpJSON from "./lib/bump-json.js";
 
@@ -86,6 +87,26 @@ const getConfig = (file, version, options) => {
 
   return config;
 };
+
+/**
+ * Bump YAML only when the document already has a top-level `version` key.
+ * YAML is permissive enough that almost any text parses as YAML (#40, #56),
+ * so for files with an unrecognized or missing extension it must not be
+ * trusted otherwise, and such files must never gain a `version` key this
+ * way. Explicit .yml/.yaml files don't use this and keep adding one.
+ * @param {String} data
+ * @param {String} version
+ * @param {Object} config
+ * @returns
+ */
+const bumpYAMLWithExistingVersion = (data, version, config) => {
+  const parsed = YAML.parse(data);
+  if (!isPlainObject(parsed) || !Object.hasOwn(parsed, "version")) {
+    return;
+  }
+  return bumpYAML(data, version, config);
+};
+
 /**
  * Sends files to the correct bumping function, writes the result
  * @param {String} file    [description]
@@ -99,8 +120,8 @@ const updateFile = async (file, version, options = {}) => {
 
   /**
    * Try all files based on file extension
-   * Then try all files as structured data with missing extensions
-   * Then try all files as plain-text again
+   * Then, for unrecognized or missing extensions, try structured JSON and
+   * XML, then plain text, and only then YAML with an existing version key
    */
   const data = await fs.readFile(file, "utf8").catch((err) => err);
 
@@ -143,16 +164,20 @@ const updateFile = async (file, version, options = {}) => {
         } catch (error) {}
       }
       if (!result) {
-        // No result, trying file as YAML
-        // TODO: Based on #40 and how permissive YAML is, is this a bad idea?
-        // @link https://github.com/joemaller/version-everything/issues/40
-        try {
-          result = bumpYAML(data, version, config);
-        } catch (error) {}
+        // No result, trying file as plain text (RegExp). This runs before
+        // YAML because YAML is very permissive (#40, #56): almost any text
+        // parses as YAML, so trying it first could rewrite or collapse
+        // files that are really plain text, such as Dockerfiles.
+        result = bumpPlainText(data, version, config);
       }
       if (!result) {
-        // No result, trying file as plain text (RegExp)
-        result = bumpPlainText(data, version, config);
+        // No result, trying file as YAML, but only if it already parses as
+        // a mapping with a top-level `version` key. Files with an
+        // unrecognized or missing extension never gain a `version` key.
+        // @link https://github.com/joemaller/version-everything/issues/56
+        try {
+          result = bumpYAMLWithExistingVersion(data, version, config);
+        } catch (error) {}
       }
   }
 
