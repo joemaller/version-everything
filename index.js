@@ -28,6 +28,7 @@ import updateFile from "./app/update-file.js";
  * @property {string | RegExp | (string | RegExp)[]} [prefix] Version prefix or prefixes
  * @property {string | RegExp | (string | RegExp)[]} [prefixes] Version prefix or prefixes
  * @property {boolean} [quiet] Suppress logging
+ * @property {boolean} [dryRun] Report changes without writing files
  * @property {object} [json] JSON formatting options
  * @property {object} [xml] XML formatting options
  * @property {object} [yaml] YAML formatting options

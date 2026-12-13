@@ -19,6 +19,10 @@
   "author": "Joe Maller <joe@joemaller.com> (http://www.joemaller.com)",
   "type": "module",
   "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "version-everything": "cli.js"
   },
