@@ -1,0 +1,6 @@
+{
+  "name": "version-everything-test-fixture-esm",
+  "description": "Placeholder package.json for an ESM config file test.",
+  "version": "5.4.33",
+  "type": "module"
+}
