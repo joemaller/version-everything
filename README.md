@@ -81,6 +81,8 @@ String prefixes are regular expression source, not literal text. Characters like
 
 Only a RegExp prefix's `source` is used. Its flags are ignored: prefixes always match case-insensitively, on every line (`^` and `$` match at line breaks) and at every occurrence. Values passed with the CLI `--prefix` flag are strings, so they are regex source too.
 
+Prefixes passed on the command line or to the API replace any `prefix` or `prefixes` set in a config file; they are not added to them. Arguments with only empty prefixes are ignored, so the config's prefixes still apply. (ref: [#64](https://github.com/joemaller/version-everything/issues/64))
+
 When any prefix remains, structured data files are processed first as plain text, and structured version updates only run if that plain-text pass finds no matches. That pass also includes the default patterns (`Version:`, end-of-line `v1.2.3`, `@version`, Dockerfile `LABEL`, and gettext `Project-Id-Version`), so any non-empty prefix enables them—for example, updating both a `# Version: 1.2.3` comment and an unquoted `version: 1.2.3` line in YAML. (ref: [#15](https://github.com/joemaller/version-everything/issues/15#issuecomment-1685039468))
 
 ### version-everything config files
@@ -167,11 +169,11 @@ The following additional flags map to version-everything settings. Run `version-
 
 - `-n`, `--dry-run`<br> Runs the command without modifying any files.
 - `-q`, `--quiet`<br> Run the command silently, without showing update messages.
-- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against. Empty strings are ignored. When file names follow the prefixes, end the prefix list with `--`.
+- `--prefix <prefixes...>`<br>One or more additional pattern prefixes to match against. Empty strings are ignored. When file names follow the prefixes, end the prefix list with `--`. These replace any prefixes set in a config file.
 
 #### Conflicting arguments
 
-If a **package.json** is specified, it will be loaded first, then any subsequent args will be applied on top. So if **package.json** were to contain a `version-everything.files` array, that array would be overwritten by any list of files provided to the command line.
+If a **package.json** is specified, it will be loaded first, then any subsequent args will be applied on top. So if **package.json** were to contain a `version-everything.files` array, that array would be overwritten by any list of files provided to the command line. Prefixes work the same way: `--prefix` values replace the config's `prefix` and `prefixes`.
 
 ### Recognized File Extensions
 
@@ -225,7 +227,7 @@ A valid SemVer version.
 
 Type: `string|RegExp|[string|RegExp]`
 
-A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaining prefixes are added to the list of standard version patterns replaced in plain-text files. The same value can be passed as `prefixes`. Strings are treated as regular expression source, see [Additional Prefixes](#additional-prefixes).
+A string, RegExp, or a mixed array of either. Empty strings are ignored. Remaining prefixes are added to the list of standard version patterns replaced in plain-text files. The same value can be passed as `prefixes`. Prefixes passed here replace any set in a config file. Strings are treated as regular expression source, see [Additional Prefixes](#additional-prefixes).
 
 ##### options.packageJson
 

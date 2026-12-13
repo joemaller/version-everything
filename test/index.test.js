@@ -148,6 +148,51 @@ describe("Index file tests", () => {
     expect(warnings).toHaveLength(1);
   });
 
+  /**
+   * Prefixes passed as arguments (CLI or API) replace config file prefixes.
+   * @link https://github.com/joemaller/version-everything/issues/64
+   */
+  describe("Argument prefixes replace config prefixes (#64)", () => {
+    const withPrefix = "./test/fixtures/cosmiconfig-prefix/package.json";
+    const withPrefixes = "./test/fixtures/cosmiconfig-prefixes/package.json";
+
+    test.each([
+      ["prefix", withPrefix, ["config-prefix:"]],
+      ["prefixes", withPrefixes, ["config-prefixes:"]],
+    ])(
+      "config `%s` is used when no argument prefixes are given",
+      async (_key, packageJson, expected) => {
+        await versionEverything({ packageJson });
+        expect(options.prefixes).toEqual(expected);
+      },
+    );
+
+    test.each([
+      ["prefix", "prefixes", withPrefix, { prefixes: ["cli:"] }],
+      ["prefix", "prefix", withPrefix, { prefix: "cli:" }],
+      ["prefixes", "prefix", withPrefixes, { prefix: "cli:" }],
+      ["prefixes", "prefixes", withPrefixes, { prefixes: ["cli:"] }],
+    ])(
+      "config `%s` is replaced by argument `%s`",
+      async (_configKey, _argKey, packageJson, args) => {
+        await versionEverything({ packageJson, ...args });
+        expect(options.prefixes).toEqual(["cli:"]);
+      },
+    );
+
+    test.each([
+      ["prefix", "prefixes", withPrefix, ["config-prefix:"]],
+      ["prefixes", "prefixes", withPrefixes, ["config-prefixes:"]],
+      ["prefixes", "prefix", withPrefixes, ["config-prefixes:"]],
+    ])(
+      "config `%s` is kept when argument `%s` is only empty strings",
+      async (_configKey, argKey, packageJson, expected) => {
+        await versionEverything({ packageJson, [argKey]: [""] });
+        expect(options.prefixes).toEqual(expected);
+      },
+    );
+  });
+
   test("no files", async () => {
     await versionEverything();
     expect(updateFile).not.toHaveBeenCalled();
