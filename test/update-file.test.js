@@ -18,8 +18,7 @@ const skipRealFsPermissionTests =
   process.platform === "win32" || process.getuid?.() === 0;
 
 /**
- * Build an error shaped like a Node fs permission failure. updateFile
- * inspects `errno`/`code` on read errors, so both must be present.
+ * Build an error shaped like a Node fs permission failure.
  * @param {string} syscall
  * @param {string} path
  */
@@ -275,17 +274,29 @@ describe("Update a file", () => {
     test.skip("Calls a callback", () => {});
     test.skip("Returns a promise", () => {});
 
-    test("Throws an error on missing files (Callback)", () => {
+    // A file that can't be read rejects, like a file that can't be written.
+    // @link https://github.com/joemaller/version-everything/issues/86
+    test("Rejects on missing files", async () => {
       const file = "not-a-file.txt";
-      updateFile(file, newVersion, {}).catch((_err) =>
-        expect(output).toMatch(/ENOENT/),
+      await expect(updateFile(file, newVersion, {})).rejects.toThrow(
+        /ENOENT.*not-a-file\.txt/,
       );
+      expect(await fs.pathExists(file)).toBe(false);
     });
 
-    test("Throws an error on missing files (Promise)", async () => {
+    test("Rejects on missing files in a dry run", async () => {
+      // A dry run still has to read the file to report what would change.
       const file = "not-a-file.txt";
-      await updateFile(file, newVersion, { quiet: false });
-      expect(output).toMatch(/ENOENT/);
+      await expect(
+        updateFile(file, newVersion, { dryRun: true }),
+      ).rejects.toThrow(/ENOENT.*not-a-file\.txt/);
+      expect(await fs.pathExists(file)).toBe(false);
+    });
+
+    test("Rejects when the file is a directory", async () => {
+      const dir = "cosmiconfig-array";
+      await expect(updateFile(dir, newVersion, {})).rejects.toThrow(/EISDIR/);
+      expect((await fs.stat(dir)).isDirectory()).toBe(true);
     });
 
     // test("Throws an error when unable to read files (permissions, callback)", () =>
@@ -306,20 +317,24 @@ describe("Update a file", () => {
       async () => {
         const file = "file.json";
         await fs.chmod(file, "0377");
-        await updateFile(file, newVersion, { quiet: false });
-        expect(output).toMatch(/EACCES/);
+        await expect(
+          updateFile(file, newVersion, { quiet: false }),
+        ).rejects.toThrow(/EACCES/);
       },
     );
 
-    test("Logs an error when unable to read files (mocked EACCES)", async () => {
+    test("Rejects when unable to read files (mocked EACCES)", async () => {
       const file = "file.json";
+      const before = await fs.readFile(file, "utf8");
       vi.spyOn(fs, "readFile").mockRejectedValueOnce(
         makeEaccesError("open", file),
       );
-      const result = await updateFile(file, newVersion, { quiet: false });
-      expect(output).toMatch(/EACCES/);
-      // Read errors are logged and resolve undefined (see update-file.js).
-      expect(result).toBe(undefined);
+      const writeFile = vi.spyOn(fs, "writeFile");
+      await expect(
+        updateFile(file, newVersion, { quiet: false }),
+      ).rejects.toThrow(/EACCES/);
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(await fs.readFile(file, "utf8")).toBe(before);
     });
 
     test("Rejects when unable to write files (mocked EACCES)", async () => {

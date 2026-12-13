@@ -53,4 +53,28 @@ describe("CLI end-to-end with number-like arguments", () => {
     expect(result.status).toBe(0);
     expect(readFileSync(file, "utf8")).toBe("v3.4.5\n");
   });
+
+  // @link https://github.com/joemaller/version-everything/issues/86
+  test("A missing file exits 1 and prints the error", () => {
+    const result = runCli(["no-such-file.txt"]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toMatch(
+      /^ENOENT: no such file or directory, open 'no-such-file\.txt'$/,
+    );
+  });
+
+  test("Two missing files exit 1 and print both errors, after updating the other file", () => {
+    const file = path.join(dir, "file.txt");
+    writeFileSync(file, "v1.2.3\n");
+
+    const result = runCli(["missing-one.txt", "file.txt", "missing-two.txt"]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim().split("\n")).toEqual([
+      expect.stringMatching(/^ENOENT: .*'missing-one\.txt'$/),
+      expect.stringMatching(/^ENOENT: .*'missing-two\.txt'$/),
+    ]);
+    expect(readFileSync(file, "utf8")).toBe("v3.4.5\n");
+  });
 });

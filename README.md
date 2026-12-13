@@ -29,7 +29,7 @@ The file list is an array, taken from the first of these that is set:
 
 Cosmiconfig checks the project directory and stops at the first config. A `version-everything` key in **package.json** is checked before **version-everything.config.js**, **.version-everythingrc**, and the other filenames it loads, so a config file does not override that key when both are present.
 
-File lists may include glob patterns like `src/**/block.json`. Patterns are matched relative to the current working directory.
+File lists may include glob patterns like `src/**/block.json`. Patterns are matched relative to the current working directory. A pattern that matches no files only logs a warning, but a plain file name that can't be read is an error (see [API](#api)).
 
 ### npm lifecycle script in package.json
 
@@ -159,6 +159,8 @@ When run from the command line, all arguments following the command are assumed 
 $ version-everything readme.md manifest.json
 ```
 
+If any listed file can't be read, parsed or written, the command prints the error message to stderr and exits with code 1. The other files are still updated. When several files fail, each error is printed on its own line. A glob pattern that matches no files only logs a warning.
+
 #### Other CLI flags
 
 The following additional flags map to version-everything settings. Run `version-everything -h` for full usage info.
@@ -189,7 +191,14 @@ Files with the following extensions will be recognized as structured text and pa
 
 Returns a Promise that resolves when all files have been processed.
 
-Errors reject the returned Promise. This includes an invalid version, an unreadable `package.json`, a config file that fails to load, and a file that can't be parsed or written. A file that is missing or can't be read is not an error: a warning is logged, that file is skipped, and the Promise still resolves.
+Errors reject the returned Promise. This includes an invalid version, an unreadable `package.json`, a config file that fails to load, and a listed file that can't be read, parsed or written (for example a missing file, a file without read permission, or a folder).
+
+Every listed file is attempted, and all of them have finished, before the Promise rejects. Files that could be updated are updated. If one file failed, the Promise rejects with that file's original error, such as `ENOENT: no such file or directory, open 'no-such-file.txt'`. If more than one file failed, it rejects with an [`AggregateError`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/AggregateError): its `message` lists each failure on its own line, and its `errors` array holds the original errors. ([#86](https://github.com/joemaller/version-everything/issues/86))
+
+A glob pattern that matches no files is not an error. A warning is logged and the Promise still resolves.
+
+> [!IMPORTANT]
+> A file that can't be read is now an error. Earlier versions logged a `⚠️ Could not update` warning, skipped the file and still resolved, so the command line exited 0. A misspelled or moved file in a `files` list now fails the run instead of passing silently.
 
 > [!IMPORTANT]
 > Errors are no longer thrown synchronously. Earlier versions threw an invalid version, a missing `package.json` or a config error straight from the call, so a plain `try`/`catch` caught them even without `await`. These now reject the returned Promise instead, and a call that isn't awaited (or given a `.catch()`) will report them as an unhandled rejection, which stops Node by default. Await the call inside `try`/`catch`:
