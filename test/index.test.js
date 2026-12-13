@@ -45,7 +45,7 @@ describe("Index file tests", () => {
   test("get version from package.json", async () => {
     const { packageJson: pkg } = await readPackageUp({ normalize: false });
     const files = ["fake.js", "fake2.json"];
-    versionEverything({ files });
+    await versionEverything({ files });
     expect(newVersion).toEqual(pkg.version);
     expect(updateFile).toHaveBeenCalledTimes(files.length);
     expect(log).toHaveBeenCalled();
@@ -54,70 +54,70 @@ describe("Index file tests", () => {
     );
   });
 
-  test("manually specify version string", () => {
+  test("manually specify version string", async () => {
     const version = "11.22.33";
     const files = ["version.json"];
-    versionEverything({ files, version });
+    await versionEverything({ files, version });
     expect(newVersion).toEqual(version);
   });
 
-  test("Remap Prefix to Prefixes", () => {
+  test("Remap Prefix to Prefixes", async () => {
     const files = ["README.md"];
     const prefix = ["namespace/img:"];
-    versionEverything({ files, prefix });
+    await versionEverything({ files, prefix });
     expect(options).toHaveProperty("prefixes");
   });
 
-  test("convert string prefix to array", () => {
+  test("convert string prefix to array", async () => {
     const files = ["README.md"];
     const prefix = "namespace/img:";
-    versionEverything({ files, prefix });
+    await versionEverything({ files, prefix });
     expect(options).toHaveProperty("prefixes", [prefix]);
   });
 
-  test("convert string prefixes to array", () => {
+  test("convert string prefixes to array", async () => {
     const files = ["README.md"];
     const prefixes = "namespace/img:";
-    versionEverything({ files, prefixes });
+    await versionEverything({ files, prefixes });
     expect(options).toHaveProperty("prefixes", [prefixes]);
   });
 
-  test("merge prefix and prefixes (strings)", () => {
+  test("merge prefix and prefixes (strings)", async () => {
     const files = ["README.md"];
     const prefix = "prefix1:";
     const prefixes = "prefix2:";
-    versionEverything({ files, prefix, prefixes });
+    await versionEverything({ files, prefix, prefixes });
     expect(options.prefixes.sort()).toEqual([prefix, prefixes].sort());
   });
 
-  test("merge prefix and prefixes (arrays)", () => {
+  test("merge prefix and prefixes (arrays)", async () => {
     const files = ["README.md"];
     const prefix = ["prefix1:"];
     const prefixes = ["prefix2:"];
-    versionEverything({ files, prefix, prefixes });
+    await versionEverything({ files, prefix, prefixes });
     expect(options.prefixes.sort()).toEqual([...prefix, ...prefixes].sort());
   });
 
-  test("merge prefix and prefixes (mixed)", () => {
+  test("merge prefix and prefixes (mixed)", async () => {
     const files = ["README.md"];
     const prefix = "prefix1:";
     const prefixes = ["prefix2:"];
-    versionEverything({ files, prefix, prefixes });
+    await versionEverything({ files, prefix, prefixes });
     expect(options.prefixes.sort()).toEqual([prefix, ...prefixes].sort());
   });
 
-  test("wrap a bare regexp prefix", () => {
+  test("wrap a bare regexp prefix", async () => {
     const files = ["README.md"];
     const prefix = /namespace\/img:/;
-    versionEverything({ files, prefix });
+    await versionEverything({ files, prefix });
     expect(options.prefixes).toEqual([prefix]);
     expect(options.prefix).toBeUndefined();
   });
 
-  test("wrap a bare regexp prefixes value", () => {
+  test("wrap a bare regexp prefixes value", async () => {
     const files = ["README.md"];
     const prefixes = /namespace\/img:/;
-    versionEverything({ files, prefixes });
+    await versionEverything({ files, prefixes });
     expect(options.prefixes).toEqual([prefixes]);
   });
 
@@ -126,16 +126,16 @@ describe("Index file tests", () => {
     ["string prefixes", { prefixes: "" }],
     ["array prefix", { prefix: [""] }],
     ["array prefixes", { prefixes: [""] }],
-  ])("drop empty %s", (_label, input) => {
-    versionEverything({ files: ["README.md"], ...input });
+  ])("drop empty %s", async (_label, input) => {
+    await versionEverything({ files: ["README.md"], ...input });
     expect(options.prefixes).toEqual([]);
     expect(options.prefix).toBeUndefined();
     expect(consoleMock).toHaveBeenCalledWith(EMPTY_PREFIX_WARNING);
   });
 
-  test("drop empty entries and keep real prefixes in order", () => {
+  test("drop empty entries and keep real prefixes in order", async () => {
     const files = ["README.md"];
-    versionEverything({
+    await versionEverything({
       files,
       prefix: ["", "prefix1:"],
       prefixes: ["prefix2:", new RegExp(""), " "],
@@ -147,8 +147,8 @@ describe("Index file tests", () => {
     expect(warnings).toHaveLength(1);
   });
 
-  test("no files", () => {
-    versionEverything();
+  test("no files", async () => {
+    await versionEverything();
     expect(updateFile).not.toHaveBeenCalled();
   });
 
@@ -156,51 +156,51 @@ describe("Index file tests", () => {
     const files = ["README.md"];
     const packageJson = "./test/fixtures/package-empty/package.json";
     const pkg = await fs.readJson(packageJson);
-    versionEverything({ packageJson, files });
+    await versionEverything({ packageJson, files });
     expect(newVersion).toEqual(pkg.version);
     expect(pkg).toHaveProperty("version");
   });
 
-  test("Missing Version", () => {
+  test("Missing Version", async () => {
     const files = ["README.md"];
     const packageJson = "./test/fixtures/package-missing/not-package.json";
-    expect(() => versionEverything({ packageJson, files })).toThrow();
+    await expect(versionEverything({ packageJson, files })).rejects.toThrow();
   });
 
-  test("Invalid SemVer version string (null)", () => {
+  test("No SemVer version string (null version, no package version)", async () => {
+    const files = ["README.md"];
+    const version = null;
+    const packageJson = "./test/fixtures/package-no-version/package.json";
+    await expect(
+      versionEverything({ packageJson, files, version }),
+    ).rejects.toThrow(new Error("No valid SemVer version string found."));
+  });
+
+  test("Invalid SemVer version string (args)", async () => {
     const files = ["README.md"];
     const version = "1.2.3.4.5.6";
     const packageJson = "./test/fixtures/package-empty/package.json";
-    expect(() => versionEverything({ packageJson, files, version })).toThrow(
-      new Error("No valid SemVer version string found."),
-    );
+    await expect(
+      versionEverything({ packageJson, files, version }),
+    ).rejects.toThrow(new Error("No valid SemVer version string found."));
   });
 
-  test("Invalid SemVer version string (args)", () => {
-    const files = ["README.md"];
-    const version = "1.2.3.4.5.6";
-    const packageJson = "./test/fixtures/package-empty/package.json";
-    expect(() => versionEverything({ packageJson, files, version })).toThrow(
-      new Error("No valid SemVer version string found."),
-    );
-  });
-
-  test("Invalid SemVer version string (package)", () => {
+  test("Invalid SemVer version string (package)", async () => {
     const files = ["README.md"];
     const packageJson = "./test/fixtures/package-invalid-version/package.json";
-    expect(() => versionEverything({ packageJson, files })).toThrow(
-      new Error("No valid SemVer version string found."),
-    );
+    await expect(
+      versionEverything({ packageJson, files }),
+    ).rejects.toThrow(new Error("No valid SemVer version string found."));
   });
 
-  test("Do nothing when args is false", () => {
-    versionEverything(false);
+  test("Do nothing when args is false", async () => {
+    await versionEverything(false);
     expect(log).not.toHaveBeenCalled();
   });
 
-  test("Config file exporting a bare array is used as files (#3)", () => {
+  test("Config file exporting a bare array is used as files (#3)", async () => {
     const packageJson = "./test/fixtures/cosmiconfig-array/package.json";
-    versionEverything({ packageJson });
+    await versionEverything({ packageJson });
     expect(updateFile).toHaveBeenCalledTimes(2);
     expect(updateFile).toHaveBeenCalledWith(
       "testfile.php",
@@ -209,28 +209,58 @@ describe("Index file tests", () => {
     );
   });
 
-  test("Warn when there are no files to version (#3)", () => {
-    versionEverything({});
+  test("Config file with ESM export default is used as config (#57)", async () => {
+    const packageJson = "./test/fixtures/cosmiconfig-esm/package.json";
+    await versionEverything({ packageJson });
+    expect(updateFile).toHaveBeenCalledTimes(1);
+    expect(updateFile).toHaveBeenCalledWith(
+      "esmfile.txt",
+      "5.4.33",
+      expect.anything(),
+    );
+  });
+
+  test("Config file with .mjs extension is used as config (#57)", async () => {
+    const packageJson = "./test/fixtures/cosmiconfig-mjs/package.json";
+    await versionEverything({ packageJson });
+    expect(updateFile).toHaveBeenCalledTimes(1);
+    expect(updateFile).toHaveBeenCalledWith(
+      "mjsfile.txt",
+      "5.4.33",
+      expect.anything(),
+    );
+  });
+
+  test("Config file which fails to load rejects", async () => {
+    const packageJson = "./test/fixtures/cosmiconfig-load-error/package.json";
+    await expect(versionEverything({ packageJson })).rejects.toThrow(
+      "Config fixture failed to load",
+    );
+    expect(updateFile).not.toHaveBeenCalled();
+  });
+
+  test("Warn when there are no files to version (#3)", async () => {
+    await versionEverything({});
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
       expect.stringContaining("No files to version")
     );
   });
 
-  test("Warn with the config file path when it specifies no files", () => {
+  test("Warn with the config file path when it specifies no files", async () => {
     const packageJson = "./test/fixtures/cosmiconfig-no-files/package.json";
-    versionEverything({ packageJson });
+    await versionEverything({ packageJson });
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
       expect.stringContaining("version-everything.config.js, or files")
     );
   });
 
-  test("Expand globs in files (#34)", () => {
+  test("Expand globs in files (#34)", async () => {
     const cwd = process.cwd();
     process.chdir("./test/fixtures/glob");
     try {
-      versionEverything({
+      await versionEverything({
         version: "1.0.0",
         files: ["**/block.json", "readme.txt"],
       });
@@ -241,16 +271,16 @@ describe("Index file tests", () => {
     expect(calledWith).toEqual(["a/block.json", "b/block.json", "readme.txt"]);
   });
 
-  test("Warn when a glob matches nothing (#34)", () => {
-    versionEverything({ files: ["no-such-dir/**/*.json"] });
+  test("Warn when a glob matches nothing (#34)", async () => {
+    await versionEverything({ files: ["no-such-dir/**/*.json"] });
     expect(updateFile).not.toHaveBeenCalled();
     expect(consoleMock).toHaveBeenCalledWith(
       expect.stringContaining('No files matched "no-such-dir/**/*.json"')
     );
   });
 
-  test("Run normally when args is true", () => {
-    versionEverything(true);
+  test("Run normally when args is true", async () => {
+    await versionEverything(true);
     expect(log).toHaveBeenCalled();
   });
 });

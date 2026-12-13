@@ -7,6 +7,9 @@ export default defineConfig({
     coverage: {
       enabled: true,
 
+      // Fixture config files are test inputs loaded by cosmiconfig, not shipped source.
+      exclude: ["test/fixtures/**"],
+
       reportOnFailure: true,
       reporter: ["lcov", "clover", "json", "text"],
     },

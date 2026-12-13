@@ -1,0 +1,4 @@
+{
+  "name": "version-everything-test-fixture-no-version",
+  "description": "Placeholder package.json without a version key."
+}

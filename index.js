@@ -1,6 +1,6 @@
 // @ts-check
 
-import { cosmiconfigSync } from "cosmiconfig";
+import { cosmiconfig } from "cosmiconfig";
 import { glob, hasMagic } from "glob";
 import { readPackageUpSync } from "read-package-up";
 import semver from "semver";
@@ -39,8 +39,11 @@ import updateFile from "./app/update-file.js";
  * @param  {VersionEverythingArgs | false} args An array of files, a single filename or an
  * object representation of a package.json file. May also be `false`, in which
  * case the function should return silently.
+ * @returns {Promise<unknown[]>} Resolves with the per-file update results;
+ * errors (invalid version, unreadable package.json, config load or parse
+ * failures) reject the returned promise rather than throwing synchronously.
  */
-export default function (args = {}) {
+export default async function (args = {}) {
   if (args === false) {
     return;
   }
@@ -61,11 +64,11 @@ export default function (args = {}) {
   /** @type  any */
   const packageJson = data.packageJson;
 
-  const explorerSync = cosmiconfigSync("version-everything", {
+  const explorer = cosmiconfig("version-everything", {
     searchStrategy: "project",
   });
   /** @type {{ config: any, filepath?: string }} */
-  const configFile = explorerSync.search(path) || { config: {} };
+  const configFile = (await explorer.search(path)) || { config: {} };
 
   /**
    * A config file which exports a bare array is treated as a list of files.

@@ -1,0 +1,5 @@
+{
+  "name": "version-everything-test-fixture-mjs",
+  "description": "Placeholder package.json for an .mjs config file test in a CommonJS (no \"type\") project.",
+  "version": "5.4.33"
+}

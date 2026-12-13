@@ -48,4 +48,9 @@ const argv = yargs(process.argv.slice(2))
   .strictOptions()
   .version().argv;
 
-versionEverything(parseArgs(argv));
+try {
+  await versionEverything(parseArgs(argv));
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exitCode = 1;
+}
