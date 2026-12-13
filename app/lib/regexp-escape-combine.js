@@ -16,6 +16,14 @@ export default (input) => {
       }
       return i;
     })
+    /**
+     * Longest first (stable, so equal lengths keep their order). Alternation
+     * takes the first option that matches, so "1.0.1" listed before "1.0.10"
+     * would match the start of "1.0.10" in patterns with nothing required
+     * after the version.
+     * @link https://github.com/joemaller/version-everything/issues/54
+     */
+    .sort((a, b) => b.length - a.length)
     .map((pat) => {
       return escapeStringRegexp(pat);
     })
