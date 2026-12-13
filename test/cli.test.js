@@ -1,6 +1,6 @@
 // @ts-check
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import parseArgs from "../app/parse-args.js";
 import versionEverything from "../index.js";
 
@@ -11,9 +11,39 @@ vi.mock("../app/parse-args.js", () => ({
 }));
 
 describe("CLI tests", () => {
+  /** @type {import("vitest").MockInstance | undefined} */
+  let consoleError;
+  /** @type {typeof process.exitCode} */
+  let originalExitCode;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    originalExitCode = process.exitCode;
   });
+
+  // Runs even when an assertion fails, so a failing test can't leave
+  // console.error mocked or a non-zero exit code behind.
+  afterEach(() => {
+    consoleError?.mockRestore();
+    consoleError = undefined;
+    process.exitCode = originalExitCode;
+  });
+
+  /**
+   * Re-import cli.js with versionEverything mocked to reject with `reason`.
+   * @param {unknown} reason
+   */
+  const runCliRejectingWith = async (reason) => {
+    vi.resetModules();
+    vi.doMock("../index.js", () => ({
+      default: vi.fn().mockRejectedValue(reason),
+    }));
+    vi.doMock("../app/parse-args.js", () => ({
+      default: vi.fn().mockImplementation(() => args),
+    }));
+    consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    await import("../cli.js");
+  };
 
   test("Call VersionEverything", async () => {
     await import("../cli.js");
@@ -22,45 +52,21 @@ describe("CLI tests", () => {
 
     expect(parseArgs).toHaveBeenCalledOnce();
     expect(parseArgs).toHaveBeenCalledWith(expect.any(Object));
+
+    expect(process.exitCode).toBe(originalExitCode);
   });
 
   test("Prints the error message and exits non-zero when versionEverything rejects with an Error", async () => {
-    vi.resetModules();
-    vi.doMock("../index.js", () => ({
-      default: vi.fn().mockRejectedValue(new Error("boom")),
-    }));
-    vi.doMock("../app/parse-args.js", () => ({
-      default: vi.fn().mockImplementation(() => args),
-    }));
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    await import("../cli.js");
+    await runCliRejectingWith(new Error("boom"));
 
     expect(consoleError).toHaveBeenCalledWith("boom");
     expect(process.exitCode).toBe(1);
-    consoleError.mockRestore();
-    process.exitCode = 0;
   });
 
   test("Prints the rejection reason and exits non-zero when versionEverything rejects with a non-Error", async () => {
-    vi.resetModules();
-    vi.doMock("../index.js", () => ({
-      default: vi.fn().mockRejectedValue("string boom"),
-    }));
-    vi.doMock("../app/parse-args.js", () => ({
-      default: vi.fn().mockImplementation(() => args),
-    }));
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    await import("../cli.js");
+    await runCliRejectingWith("string boom");
 
     expect(consoleError).toHaveBeenCalledWith("string boom");
     expect(process.exitCode).toBe(1);
-    consoleError.mockRestore();
-    process.exitCode = 0;
   });
 });

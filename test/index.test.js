@@ -167,10 +167,10 @@ describe("Index file tests", () => {
     await expect(versionEverything({ packageJson, files })).rejects.toThrow();
   });
 
-  test("Invalid SemVer version string (null)", async () => {
+  test("No SemVer version string (null version, no package version)", async () => {
     const files = ["README.md"];
-    const version = "1.2.3.4.5.6";
-    const packageJson = "./test/fixtures/package-empty/package.json";
+    const version = null;
+    const packageJson = "./test/fixtures/package-no-version/package.json";
     await expect(
       versionEverything({ packageJson, files, version }),
     ).rejects.toThrow(new Error("No valid SemVer version string found."));
@@ -229,6 +229,14 @@ describe("Index file tests", () => {
       "5.4.33",
       expect.anything(),
     );
+  });
+
+  test("Config file which fails to load rejects", async () => {
+    const packageJson = "./test/fixtures/cosmiconfig-load-error/package.json";
+    await expect(versionEverything({ packageJson })).rejects.toThrow(
+      "Config fixture failed to load",
+    );
+    expect(updateFile).not.toHaveBeenCalled();
   });
 
   test("Warn when there are no files to version (#3)", async () => {
