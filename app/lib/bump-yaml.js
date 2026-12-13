@@ -22,7 +22,7 @@ export default function (data, version, config) {
   }
 
   /** @type {object} */
-  const yamlObj = YAML.parse(prefixData.data || data);
+  const yamlObj = YAML.parse(prefixData?.data || data);
 
   // TODO: Does this also need to check for Arrays and Strings?
   if (yamlObj === null) {

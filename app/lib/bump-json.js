@@ -12,7 +12,7 @@ export default function (data, version, config) {
       hasVersion = !!prefixData?.data;
     }
 
-    let json = JSON.parse(prefixData.data || data, config.json.reviver);
+    let json = JSON.parse(prefixData?.data || data, config.json.reviver);
     const oldVersion = json.version;
 
     if (!hasVersion) {
