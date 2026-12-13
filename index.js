@@ -44,6 +44,12 @@ import updateFile from "./app/update-file.js";
  * results; errors (invalid version, unreadable package.json, config load or
  * parse failures) reject the returned promise rather than throwing
  * synchronously. Resolves to `undefined` when `args` is `false`.
+ * @throws {Error} (as a rejection) when a listed file can't be read, parsed
+ * or written. Every file is attempted, and all have finished, before the
+ * Promise rejects.
+ * @throws {AggregateError} (as a rejection) when more than one file fails.
+ * Its message lists each failure on its own line; `errors` holds the
+ * original errors.
  */
 export default async function (args = {}) {
   if (args === false) {
@@ -131,5 +137,33 @@ export default async function (args = {}) {
   delete options.version;
   delete options.config;
 
-  return Promise.all(versionFiles.map((f) => updateFile(f, version, options)));
+  /**
+   * Let every file finish before rejecting, so a failure can't leave other
+   * files still being written after the returned Promise settles.
+   * @link https://github.com/joemaller/version-everything/issues/86
+   */
+  const settled = await Promise.allSettled(
+    versionFiles.map((f) => updateFile(f, version, options)),
+  );
+  /** @type {any[]} */
+  const errors = [];
+  /** @type {unknown[]} */
+  const results = [];
+  for (const s of settled) {
+    if (s.status === "rejected") {
+      errors.push(s.reason);
+    } else {
+      results.push(s.value);
+    }
+  }
+  if (errors.length === 1) {
+    throw errors[0];
+  }
+  if (errors.length > 1) {
+    throw new AggregateError(
+      errors,
+      errors.map((/** @type {Error} */ err) => err.message).join("\n"),
+    );
+  }
+  return results;
 }

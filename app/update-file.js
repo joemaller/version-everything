@@ -39,12 +39,6 @@ const writeLogResult = async (result, file, version, config) => {
 
   const log = logInit(config.quiet);
 
-  if (result.errno && result.code) {
-    log(`⚠️ Could not update ${chalk.magenta(path.basename(file))}
-      ${chalk.red.bold(result.toString())}`);
-    return;
-  }
-
   let updateMsg =
     `Updated ${chalk.magenta(path.basename(file))} ` +
     `from ${chalk.gray(result.oldVersion)} ` +
@@ -137,11 +131,11 @@ const updateFile = async (file, version, options = {}) => {
    * Then, for unrecognized or missing extensions, try structured JSON and
    * XML, then plain text, and only then YAML with an existing version key
    */
-  const data = await fs.readFile(file, "utf8").catch((err) => err);
-
-  if (data.errno && data.code) {
-    return writeLogResult(data, file, version, config);
-  }
+  // A file that can't be read (missing, no permission, a directory) rejects,
+  // just like a file that can't be written. Dry runs too: the file must be
+  // read to report what would change.
+  // @link https://github.com/joemaller/version-everything/issues/86
+  const data = await fs.readFile(file, "utf8");
   const ext = path.extname(file).toLowerCase().slice(1);
 
   switch (true) {
