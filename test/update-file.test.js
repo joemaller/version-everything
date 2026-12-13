@@ -12,6 +12,25 @@ let newVersion = "3.14.1592";
 const cwd = process.cwd();
 const fixtureDir = "./test/fixtures";
 
+// Real-filesystem permission tests rely on the kernel enforcing mode bits.
+// Root bypasses those checks (CAP_DAC_OVERRIDE), and Windows chmod does not
+// model Unix modes, so those tests are skipped there. The mocked-EACCES
+// tests below cover our error handling deterministically in every environment.
+const skipRealFsPermissionTests =
+  process.platform === "win32" || process.getuid?.() === 0;
+
+/**
+ * Build an error shaped like a Node fs permission failure. updateFile
+ * inspects `errno`/`code` on read errors, so both must be present.
+ * @param {string} syscall
+ * @param {string} path
+ */
+const makeEaccesError = (syscall, path) =>
+  Object.assign(
+    new Error(`EACCES: permission denied, ${syscall} '${path}'`),
+    { code: "EACCES", errno: -13, syscall, path },
+  );
+
 const consoleLog = console.log;
 const stdoutWrite = process.stdout.write;
 
@@ -28,6 +47,9 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  // Restore any fs spies even when a mocked-EACCES assertion fails, so a
+  // leaked mock cannot poison later tests in this file.
+  vi.restoreAllMocks();
   process.chdir(cwd);
   cleanup();
 });
@@ -186,11 +208,38 @@ describe("Update a file", () => {
     //     });
     //   }));
 
-    test("Throws an error when unable to read files (permissions, Promise)", async () => {
+    // Real-fs integration companions to the mocked-EACCES tests below.
+    // Skipped as root / on Windows, where chmod-based EACCES cannot be
+    // relied on (see skipRealFsPermissionTests).
+    test.skipIf(skipRealFsPermissionTests)(
+      "Throws an error when unable to read files (permissions, Promise)",
+      async () => {
+        const file = "file.json";
+        await fs.chmod(file, "0377");
+        await updateFile(file, newVersion, { quiet: false });
+        expect(output).toMatch(/EACCES/);
+      },
+    );
+
+    test("Logs an error when unable to read files (mocked EACCES)", async () => {
       const file = "file.json";
-      await fs.chmod(file, "0377");
-      await updateFile(file, newVersion, { quiet: false });
+      vi.spyOn(fs, "readFile").mockRejectedValueOnce(
+        makeEaccesError("open", file),
+      );
+      const result = await updateFile(file, newVersion, { quiet: false });
       expect(output).toMatch(/EACCES/);
+      // Read errors are logged and resolve undefined (see update-file.js).
+      expect(result).toBe(undefined);
+    });
+
+    test("Rejects when unable to write files (mocked EACCES)", async () => {
+      const file = "file.json";
+      vi.spyOn(fs, "writeFile").mockRejectedValueOnce(
+        makeEaccesError("open", file),
+      );
+      await expect(
+        updateFile(file, newVersion, { quiet: true }),
+      ).rejects.toThrow(/EACCES/);
     });
 
     test("Fulfills the promise when nothing happens", async () => {
@@ -204,13 +253,18 @@ describe("Update a file", () => {
       );
     });
 
-    test("Fail to update read-only file", async () => {
-      const file = "file.json";
-      await fs.chmod(file, 0o444);
-      await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err.toString()).toMatch("EACCES")
-      );
-    });
+    test.skipIf(skipRealFsPermissionTests)(
+      "Fail to update read-only file",
+      async () => {
+        const file = "file.json";
+        await fs.chmod(file, 0o444);
+        // rejects.toThrow (not .catch/expect) so a succeeding update
+        // fails this test instead of passing vacuously.
+        await expect(
+          updateFile(file, newVersion, { quiet: true }),
+        ).rejects.toThrow(/EACCES/);
+      },
+    );
   });
 
   describe("Test output (console.log) & Dry-run", () => {
