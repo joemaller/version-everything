@@ -89,21 +89,27 @@ const stripWhitespace = (nodes) =>
     });
 
 /**
- * fast-xml-parser's builder writes CDATA inline, like text. When a CDATA
- * section sits among elements (not mixed with text), swap it for a
- * placeholder comment so it gets its own indented line like other children.
+ * fast-xml-parser's builder formats CDATA unpredictably, so CDATA not mixed
+ * with text is swapped for a placeholder and put back after the build:
+ * - Among elements, a placeholder comment gives it its own indented line
+ *   like the other children.
+ * - Alone in its element, as in `<version><![CDATA[1.2.3]]></version>`, a
+ *   placeholder text node keeps it inline.
+ * @link https://github.com/joemaller/version-everything/issues/52
  * @param {object[]} nodes
  * @param {string[]} held CDATA sections held aside, by placeholder index
  * @returns {object[]}
  */
 const holdCdata = (nodes, held) => {
   const hasText = nodes.some((node) => TEXT in node);
+  const hasElements = nodes.some(isElement);
   return nodes.map((node) => {
     const name = nodeName(node);
     if (CDATA in node && !hasText) {
       const text = node[CDATA].find((n) => TEXT in n)?.[TEXT] ?? "";
       held.push(`<![CDATA[${text}]]>`);
-      return placeholder(held.length - 1);
+      const id = held.length - 1;
+      return hasElements ? placeholder(id) : { [TEXT]: placeholderPrefix + id };
     }
     if (isElement(node) && Array.isArray(node[name])) {
       node[name] = holdCdata(node[name], held);
@@ -209,8 +215,16 @@ export default (data, version, config) => {
     if (nodeName(child) === "version") {
       hasVersion = true;
       const textNodes = child.version.filter((n) => TEXT in n);
-      if (textNodes.length) {
-        textNodes.forEach((n) => {
+      /**
+       * Text inside a CDATA section is replaced in place, so the CDATA wrapper
+       * is kept and no second text node is added next to it.
+       * @link https://github.com/joemaller/version-everything/issues/52
+       */
+      const cdataTextNodes = child.version
+        .filter((n) => CDATA in n)
+        .flatMap((n) => n[CDATA].filter((c) => TEXT in c));
+      if (textNodes.length || cdataTextNodes.length) {
+        [...textNodes, ...cdataTextNodes].forEach((n) => {
           oldVersion = String(n[TEXT]).trim();
           n[TEXT] = version;
         });
@@ -290,8 +304,12 @@ export default (data, version, config) => {
   let newXml = new XMLBuilder(options.builder).build(output).trim();
 
   newXml = newXml.replace(
-    new RegExp(`<!--${placeholderPrefix}(\\d+|doctype)-->`, "g"),
-    (match, id) => (id === "doctype" ? doctype : held[Number(id)]),
+    new RegExp(
+      `<!--${placeholderPrefix}(\\d+|doctype)-->|${placeholderPrefix}(\\d+)`,
+      "g",
+    ),
+    (match, id, inlineId) =>
+      id === "doctype" ? doctype : held[Number(id ?? inlineId)],
   );
 
   // Keep the source file's trailing newline
