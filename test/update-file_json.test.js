@@ -65,6 +65,7 @@ describe("JSON files", () => {
 
   test("should increment a json file, also using a replacer function", async () => {
     const file = "file.json";
+    /** @type {(key: string, value: any) => any} */
     const replacer = (key, value) => (key === "double_me" ? value * 2 : value);
     await updateFile(file, newVersion, {
       json: { replacer: replacer },
@@ -79,6 +80,7 @@ describe("JSON files", () => {
 
   test("should increment a json file, also using a reviver function", async () => {
     const file = "file.json";
+    /** @type {(key: string, value: any) => any} */
     const reviver = (key, value) => (key === "double_me" ? value * 2 : value);
     await updateFile(file, newVersion, {
       json: { reviver: reviver },

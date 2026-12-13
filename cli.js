@@ -53,7 +53,9 @@ const argv = yargs(process.argv.slice(2))
   .version().argv;
 
 try {
-  await versionEverything(parseArgs(argv));
+  await versionEverything(
+    parseArgs(/** @type {import("./app/parse-args.js").ParsedArgs} */ (argv)),
+  );
 } catch (err) {
   console.error(err instanceof Error ? err.message : String(err));
   process.exitCode = 1;

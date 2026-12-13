@@ -14,6 +14,23 @@ import bumpYAML from "./lib/bump-yaml.js";
 import logInit from "./lib/log-init.js";
 import normalizePrefixes from "./lib/normalize-prefixes.js";
 
+/**
+ * @typedef {object} Config
+ * @property {boolean} quiet
+ * @property {boolean} dryRun
+ * @property {{ space: number, replacer: any, reviver: any, sort?: boolean }} json
+ * @property {{ spaces: number, parser?: any, builder?: any }} xml
+ * @property {{ nullStr: string }} yaml
+ * @property {(string|RegExp)[]} prefixes
+ * @property {string|string[]} [prefix] Legacy alias merged into prefixes
+ */
+
+/**
+ * @param {any} result
+ * @param {string} file
+ * @param {string} version
+ * @param {Config} config
+ */
 const writeLogResult = async (result, file, version, config) => {
   if (!result) {
     return;
@@ -46,6 +63,7 @@ const writeLogResult = async (result, file, version, config) => {
   return result;
 };
 
+/** @type {Config} */
 const defaultOptions = {
   quiet: false,
   dryRun: false,
@@ -58,8 +76,8 @@ const defaultOptions = {
 /**
  * @param {String} file
  * @param {String} version
- * @param {Object} options
- * @returns
+ * @param {any} options
+ * @returns {Config}
  */
 const getConfig = (file, version, options) => {
   if (!file) {

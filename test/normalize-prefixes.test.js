@@ -24,6 +24,6 @@ describe("bumpPlainText empty prefix", () => {
 
   test("updates default patterns when prefixes is missing", () => {
     const result = bumpPlainText("Version: 1.2.3\n", "9.9.9", {});
-    expect(result.data).toMatch("Version: 9.9.9");
+    expect(result?.data).toMatch("Version: 9.9.9");
   });
 });

@@ -16,6 +16,21 @@ const COMMENT = "#comment";
 const ATTRS = ":@";
 
 /**
+ * A node in fast-xml-parser's ordered format: one name key holding an array
+ * of child nodes, plus an optional ":@" attributes key.
+ * @typedef {Record<string, any>} XmlNode
+ */
+
+/**
+ * Supported `xml` config keys.
+ * @typedef {object} XmlConfig
+ * @property {string[]} [keys] Element paths whose attributes get the version
+ * @property {number|string} [spaces] Indentation
+ * @property {any} [parser] fast-xml-parser parser options
+ * @property {any} [builder] fast-xml-parser builder options
+ */
+
+/**
  * Options bump-xml depends on. These are applied last and can't be overridden.
  */
 const requiredOptions = {
@@ -61,17 +76,17 @@ const doctypeRegex = /<!DOCTYPE(?:[^[>]|\[[\s\S]*?\])*>/i;
  */
 const placeholderPrefix = "version-everything-placeholder-";
 
-/** @param {object} node */
+/** @param {XmlNode} node */
 const nodeName = (node) => Object.keys(node).find((k) => k !== ATTRS);
 
-/** @param {object} node */
+/** @param {XmlNode} node */
 const isElement = (node) => !/^[#?]/.test(nodeName(node) ?? "#");
 
 /**
  * Remove whitespace-only text nodes so the builder can re-indent the
  * document. Content inside xml:space="preserve" elements is left alone.
- * @param {object[]} nodes
- * @returns {object[]}
+ * @param {XmlNode[]} nodes
+ * @returns {XmlNode[]}
  */
 const stripWhitespace = (nodes) =>
   nodes
@@ -79,6 +94,7 @@ const stripWhitespace = (nodes) =>
     .map((node) => {
       const name = nodeName(node);
       if (
+        name !== undefined &&
         isElement(node) &&
         Array.isArray(node[name]) &&
         node[ATTRS]?.["xml:space"] !== "preserve"
@@ -92,20 +108,21 @@ const stripWhitespace = (nodes) =>
  * fast-xml-parser's builder writes CDATA inline, like text. When a CDATA
  * section sits among elements (not mixed with text), swap it for a
  * placeholder comment so it gets its own indented line like other children.
- * @param {object[]} nodes
+ * @param {XmlNode[]} nodes
  * @param {string[]} held CDATA sections held aside, by placeholder index
- * @returns {object[]}
+ * @returns {XmlNode[]}
  */
 const holdCdata = (nodes, held) => {
   const hasText = nodes.some((node) => TEXT in node);
   return nodes.map((node) => {
     const name = nodeName(node);
     if (CDATA in node && !hasText) {
-      const text = node[CDATA].find((n) => TEXT in n)?.[TEXT] ?? "";
+      const text =
+        node[CDATA].find((/** @type {XmlNode} */ n) => TEXT in n)?.[TEXT] ?? "";
       held.push(`<![CDATA[${text}]]>`);
       return placeholder(held.length - 1);
     }
-    if (isElement(node) && Array.isArray(node[name])) {
+    if (name !== undefined && isElement(node) && Array.isArray(node[name])) {
       node[name] = holdCdata(node[name], held);
     }
     return node;
@@ -119,7 +136,7 @@ const placeholder = (id) => ({
 
 /**
  * Translate the user's `xml` config into fast-xml-parser options
- * @param {object} xmlConfig
+ * @param {XmlConfig} xmlConfig
  */
 const getOptions = (xmlConfig = {}) => {
   const indent = {};
@@ -140,11 +157,17 @@ const getOptions = (xmlConfig = {}) => {
   };
 };
 
+/**
+ * @param {string} data
+ * @param {string} version
+ * @param {{ xml?: XmlConfig, prefixes: (string|RegExp)[], quiet?: boolean }} config
+ */
 export default (data, version, config) => {
   let oldVersion;
   let hasCdata = false;
   let hasVersion = false;
   let hasKeyUpdates = false;
+  /** @type {{ data?: string, oldVersion?: string } | undefined} */
   let prefixData = {};
 
   const xmlConfig = config.xml || {};
@@ -181,7 +204,8 @@ export default (data, version, config) => {
     throw new Error("Invalid XML: No root element found.");
   }
   const rootElement = xmlData[rootIndex];
-  const rootName = nodeName(rootElement);
+  // isElement guarantees the root element has a name
+  const rootName = /** @type {string} */ (nodeName(rootElement));
   const rootChildren = rootElement[rootName];
 
   const doctype = source.match(doctypeRegex)?.[0];
@@ -197,7 +221,9 @@ export default (data, version, config) => {
      *       would have already been processed as plain text
      */
     if (CDATA in child) {
-      const textNode = child[CDATA].find((n) => TEXT in n);
+      const textNode = child[CDATA].find(
+        (/** @type {XmlNode} */ n) => TEXT in n,
+      );
       const cdata = textNode && bumpPlainText(textNode[TEXT], version, config);
 
       if (cdata?.data) {
@@ -218,7 +244,7 @@ export default (data, version, config) => {
      */
     if (nodeName(child) === "version") {
       hasVersion = true;
-      const children = child.version;
+      const children = /** @type {XmlNode[]} */ (child.version);
       const hasText = children.some((n) => TEXT in n);
       const hasCdataChild = children.some((n) => CDATA in n);
       if (!children.length) {
@@ -250,6 +276,8 @@ export default (data, version, config) => {
   /**
    * Set an attribute on a node, creating the attributes object if needed.
    * Returns the attribute's previous value.
+   * @param {XmlNode} node
+   * @param {string} attribute
    */
   const setAttribute = (node, attribute) => {
     node[ATTRS] = node[ATTRS] || {};
@@ -261,6 +289,11 @@ export default (data, version, config) => {
   /**
    * Walk the tree following element names in `hierarchy`, setting
    * `attribute` on every matching element at the final level.
+   * @param {XmlNode[]} nodes
+   * @param {string[]} hierarchy
+   * @param {string} attribute
+   * @param {number} level
+   * @returns {boolean}
    */
   const traverseElements = (nodes, hierarchy, attribute, level) => {
     let updated = false;
@@ -308,6 +341,7 @@ export default (data, version, config) => {
     rootChildren.unshift({ version: [{ [TEXT]: version }] });
   }
 
+  /** @type {string[]} */
   const held = [];
   const output = holdCdata(xmlData, held);
   if (doctype) {
@@ -318,7 +352,8 @@ export default (data, version, config) => {
 
   newXml = newXml.replace(
     new RegExp(`<!--${placeholderPrefix}(\\d+|doctype)-->`, "g"),
-    (_match, id) => (id === "doctype" ? doctype : held[Number(id)]),
+    (_match, /** @type {string} */ id) =>
+      id === "doctype" ? /** @type {string} */ (doctype) : held[Number(id)],
   );
 
   // Keep the source file's trailing newline

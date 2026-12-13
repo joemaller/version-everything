@@ -40,9 +40,10 @@ import updateFile from "./app/update-file.js";
  * @param  {VersionEverythingArgs | false} args An array of files, a single filename or an
  * object representation of a package.json file. May also be `false`, in which
  * case the function should return silently.
- * @returns {Promise<unknown[]>} Resolves with the per-file update results;
- * errors (invalid version, unreadable package.json, config load or parse
- * failures) reject the returned promise rather than throwing synchronously.
+ * @returns {Promise<unknown[] | undefined>} Resolves with the per-file update
+ * results; errors (invalid version, unreadable package.json, config load or
+ * parse failures) reject the returned promise rather than throwing
+ * synchronously. Resolves to `undefined` when `args` is `false`.
  */
 export default async function (args = {}) {
   if (args === false) {

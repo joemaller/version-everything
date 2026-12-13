@@ -11,6 +11,7 @@ import versionEverything from "../index.js";
 /**
  * utility vars for checking arguments sent to updateFile
  */
+/** @type {any} */
 let options = null;
 let newVersion = "";
 
@@ -40,7 +41,10 @@ describe("Index file tests", () => {
   });
 
   test("get version from package.json", async () => {
-    const { packageJson: pkg } = await readPackageUp({ normalize: false });
+    const { packageJson: pkg } =
+      /** @type {import("read-package-up").ReadResult} */ (
+        await readPackageUp({ normalize: false })
+      );
     const files = ["fake.js", "fake2.json"];
     await versionEverything({ files });
     expect(newVersion).toEqual(pkg.version);
@@ -169,6 +173,7 @@ describe("Index file tests", () => {
     const version = null;
     const packageJson = "./test/fixtures/package-no-version/package.json";
     await expect(
+      // @ts-expect-error intentionally passes a null version
       versionEverything({ packageJson, files, version }),
     ).rejects.toThrow(new Error("No valid SemVer version string found."));
   });
@@ -277,6 +282,7 @@ describe("Index file tests", () => {
   });
 
   test("Run normally when args is true", async () => {
+    // @ts-expect-error intentionally passes true (runtime treats it as empty args)
     await versionEverything(true);
     expect(log).toHaveBeenCalled();
   });
