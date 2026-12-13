@@ -255,4 +255,17 @@ describe("Prefixes with capture groups (#53)", () => {
     const result = bump(data, ["image:"]);
     expect(result?.data).toBe(`cost $1 $& $\` image:${newVersion} $'\n`);
   });
+
+  test("RegExp prefix with a backreference", () => {
+    const result = bump("abcabc 1.0.0\n", [/(abc)\1 /]);
+    expect(result?.data).toBe(`abcabc ${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
+  });
+
+  test("RegExp prefix with alternation groups", () => {
+    const data = "image:1.0.0\nimg-1.0.0\n";
+    const result = bump(data, [/(image|img)(:|-)/]);
+    expect(result?.data).toBe(`image:${newVersion}\nimg-${newVersion}\n`);
+    expect(result?.oldVersion).toBe("1.0.0");
+  });
 });

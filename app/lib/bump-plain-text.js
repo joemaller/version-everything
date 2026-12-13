@@ -58,6 +58,8 @@ export default function (data, version, config) {
       // A replacer function, not a replacement string, so nothing in the
       // matched text is read as `$1`-style replacement syntax.
       newData = newData.replace(regex.pattern, (...args) => {
+        // With named groups, String.replace passes the groups object as the
+        // replacer's last argument, after the offset and the whole string.
         const { vePre, vePost = "" } = args.at(-1);
         return `${vePre}${version}${vePost}`;
       });
