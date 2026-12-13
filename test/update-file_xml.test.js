@@ -397,3 +397,38 @@ describe("XML files", () => {
     });
   });
 });
+
+/**
+ * A <version> element holding CDATA was written back with both the old
+ * CDATA and a new text node, duplicating the version.
+ * @link https://github.com/joemaller/version-everything/issues/52
+ */
+describe("CDATA inside <version> (#52)", () => {
+  const bump = async (xml) => {
+    const file = "cdata-version.xml";
+    await fs.writeFile(file, xml);
+    const result = await updateFile(file, newVersion, { quiet: true });
+    const actual = (await fs.readFile(file)).toString();
+    return { result, actual };
+  };
+
+  test("Replaces the version inside the CDATA instead of adding a second one", async () => {
+    const { result, actual } = await bump(
+      `<root>\n  <version><![CDATA[1.0.0]]></version>\n</root>\n`,
+    );
+    expect(actual).toBe(
+      `<root>\n  <version><![CDATA[${newVersion}]]></version>\n</root>\n`,
+    );
+    expect(result.oldVersion).toBe("1.0.0");
+  });
+
+  test("Keeps sibling elements intact", async () => {
+    const { actual } = await bump(
+      `<root>\n  <name>app</name>\n  <version><![CDATA[1.0.0]]></version>\n</root>\n`,
+    );
+    expect(actual).toBe(
+      `<root>\n  <name>app</name>\n  <version><![CDATA[${newVersion}]]></version>\n</root>\n`,
+    );
+    expect(actual).not.toMatch("1.0.0");
+  });
+});
