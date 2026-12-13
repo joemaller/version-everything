@@ -279,6 +279,7 @@ Changes to XML output:
 - Empty CDATA blocks `<![CDATA[]]>` are kept. They used to be removed.
 - Processing instructions after the XML declaration, such as `<?xml-stylesheet ...?>`, are written on their own line.
 - Files which aren't valid XML are rejected with an error describing the problem. Files without an extension then fall through to YAML and plain-text handling as before.
+- In a `<version>` element, each semver in the text or CDATA is replaced and the rest is kept, so `<version>Version: 1.2.3</version>` keeps `Version: `. Text without a semver is left alone. CDATA stays CDATA. Empty elements get the new version. Elements holding only other elements are left alone.
 - When using `keys`:
   - Old versions from nested keys like `a/b~version` are now reported.
   - A `<version>` element is no longer added when an earlier key matched but a later one didn't.
