@@ -275,3 +275,38 @@ describe("Prefixes with capture groups (#53)", () => {
     expect(result?.oldVersion).toBe("1.0.0");
   });
 });
+
+/**
+ * A shorter version must not match as the start of a longer one.
+ * @link https://github.com/joemaller/version-everything/issues/54
+ */
+describe("Prefixed versions where one version starts another", () => {
+  test.each([
+    ["shorter version first", "ver=1.0.1\nver=1.0.10\n", "1.0.1"],
+    ["longer version first", "ver=1.0.10\nver=1.0.1\n", "1.0.10"],
+  ])("should replace whole versions, %s", async (_label, input, oldVersion) => {
+    const file = "case.txt";
+    await fs.writeFile(file, input, "utf8");
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["ver="],
+    });
+    expect(result.oldVersion).toBe(oldVersion);
+    expect(await fs.readFile(file, "utf8")).toBe(
+      `ver=${newVersion}\nver=${newVersion}\n`,
+    );
+  });
+
+  test("should replace whole versions on one line", async () => {
+    const file = "case.txt";
+    await fs.writeFile(file, "a=1.0.1 b=1.0.10\n", "utf8");
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["[ab]="],
+    });
+    expect(result.oldVersion).toBe("1.0.1");
+    expect(await fs.readFile(file, "utf8")).toBe(
+      `a=${newVersion} b=${newVersion}\n`,
+    );
+  });
+});

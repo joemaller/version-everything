@@ -188,4 +188,42 @@ describe("plain text files", () => {
     expect(result).toBe(undefined);
     expect(await fs.readFile(file, "utf8")).toBe(input);
   });
+
+  /**
+   * A shorter version must not match as the start of a longer one.
+   * @link https://github.com/joemaller/version-everything/issues/54
+   */
+  test.each([
+    [
+      "shorter version first",
+      " * @version 1.0.1\n * @version 1.0.10\n",
+      "1.0.1",
+    ],
+    [
+      "longer version first",
+      " * @version 1.0.10\n * @version 1.0.1\n",
+      "1.0.10",
+    ],
+    [
+      "release before its prerelease",
+      " * @version 1.0.0\n * @version 1.0.0-rc.1\n",
+      "1.0.0",
+    ],
+    [
+      "prerelease before its release",
+      " * @version 1.0.0-rc.1\n * @version 1.0.0\n",
+      "1.0.0-rc.1",
+    ],
+  ])(
+    "should replace whole phpdoc @version tags, %s",
+    async (_label, input, oldVersion) => {
+      const file = "case.php";
+      await fs.writeFile(file, input, "utf8");
+      const result = await updateFile(file, newVersion, { quiet: true });
+      expect(result.oldVersion).toBe(oldVersion);
+      expect(await fs.readFile(file, "utf8")).toBe(
+        ` * @version ${newVersion}\n * @version ${newVersion}\n`,
+      );
+    },
+  );
 });
