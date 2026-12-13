@@ -56,10 +56,12 @@ afterEach(() => {
 
 describe("Update a file", () => {
   test("requires a file argument", () => {
+    // @ts-expect-error intentionally calls with no arguments
     updateFile().catch((err) => expect(err.toString()).toMatch("Error"));
   });
 
   test("requires a version string argument", () => {
+    // @ts-expect-error intentionally calls with only a file argument
     updateFile("file").catch((err) => expect(err.toString()).toMatch("Error"));
   });
 
@@ -154,16 +156,13 @@ describe("Update a file", () => {
       const file = "not-really-data.txt";
       const stats = await fs.stat(file);
       const content = await fs.readFile(file, { encoding: "utf8" });
-      await updateFile(file, newVersion, { quiet: true }).catch((err) =>
-        expect(err).toBeFalsy(),
-      );
+      await updateFile(file, newVersion, { quiet: true });
       const data = await fs.readFile(file);
       const newStats = await fs.stat(file);
-      delete stats.atime;
-      delete newStats.atime;
-      delete stats.atimeMs;
-      delete newStats.atimeMs;
-      expect(newStats).toStrictEqual(stats);
+      // The file should not be rewritten, even with identical content
+      expect(newStats.mtimeMs).toBe(stats.mtimeMs);
+      expect(newStats.ctimeMs).toBe(stats.ctimeMs);
+      expect(newStats.size).toBe(stats.size);
       expect(data.toString()).toEqual(content);
     });
 
@@ -175,6 +174,7 @@ describe("Update a file", () => {
   });
 
   describe("Errors and Callbacks", () => {
+    /** @type {any} */
     let output;
 
     beforeEach(() => {
@@ -248,6 +248,7 @@ describe("Update a file", () => {
     });
 
     test("Stupid test for coverage (callback is not a function)", () => {
+      // @ts-expect-error intentionally passes an extra legacy callback argument
       updateFile("file", newVersion, { quiet: true }, null).catch((err) =>
         expect(err.toString()).toMatch("Error"),
       );
@@ -268,6 +269,7 @@ describe("Update a file", () => {
   });
 
   describe("Test output (console.log) & Dry-run", () => {
+    /** @type {any} */
     let output;
 
     beforeEach(() => {
