@@ -163,3 +163,57 @@ describe("JSON with a prefix that doesn't match (#55)", () => {
     });
   });
 });
+
+/**
+ * A JSON root that isn't an object can't hold a version key. Setting one
+ * on an array just reformats the file and logs a version that was never
+ * written, so these reject with the file's name instead.
+ * @link https://github.com/joemaller/version-everything/issues/62
+ */
+describe("JSON files with a root that isn't an object (#62)", () => {
+  test.each([
+    ["an array", "[1, 2]\n", "array"],
+    ["an empty array", "[]\n", "array"],
+    ["an array of objects with versions", '[{"version":"1.0.0"}]\n', "array"],
+    ["null", "null\n", "null"],
+    ["a string", '"1.0.0"\n', "string"],
+    ["a number", "5\n", "number"],
+  ])(
+    "Rejects, naming the file, when the root is %s",
+    async (_name, contents, kind) => {
+      const file = "odd-root.json";
+      await fs.writeFile(file, contents);
+      await expect(
+        updateFile(file, newVersion, { quiet: true }),
+      ).rejects.toThrow(new RegExp(`odd-root\\.json.*root.*object.*${kind}`));
+      expect(await fs.readFile(file, "utf8")).toBe(contents);
+    },
+  );
+
+  test("Doesn't log an update for an array root", async () => {
+    const file = "array-root.json";
+    await fs.writeFile(file, "[1, 2]\n");
+    let output = "";
+    console.log = (str) => (output += str);
+    await expect(updateFile(file, newVersion, {})).rejects.toThrow();
+    expect(output).not.toMatch(/Updated/);
+  });
+
+  test("An array root is still updated when a prefix matches", async () => {
+    // The prefix pass edits the text, so no version key has to be added.
+    const file = "array-root-prefix.json";
+    await fs.writeFile(file, '["app 1.0.0", "other 1.0.0"]\n');
+    const result = await updateFile(file, newVersion, {
+      quiet: true,
+      prefixes: ["app "],
+    });
+    expect(JSON.parse(result.data)).toEqual([
+      `app ${newVersion}`,
+      "other 1.0.0",
+    ]);
+    expect(JSON.parse(await fs.readFile(file, "utf8"))).toEqual([
+      `app ${newVersion}`,
+      "other 1.0.0",
+    ]);
+  });
+});
