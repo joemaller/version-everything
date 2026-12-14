@@ -1,6 +1,6 @@
 {
   "name": "version-everything",
-  "version": "0.12.2",
+  "version": "1.0.0",
   "description": "Sync your package.json version into any file: JSON, YAML, XML, plists, Dockerfiles, PHP, CSS, Markdown and other text files.",
   "keywords": [
     "bump-version",

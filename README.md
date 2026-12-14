@@ -1,6 +1,6 @@
 # version-everything
 
-#### Version: 0.12.2
+#### Version: 1.0.0
 
 Use npm to version all kinds of projects, not just JavaScript
 
