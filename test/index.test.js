@@ -303,11 +303,6 @@ describe("Index file tests", () => {
     );
   });
 
-  test("Do nothing when args is false", async () => {
-    await versionEverything(false);
-    expect(log).not.toHaveBeenCalled();
-  });
-
   test("Config file exporting a bare array is used as files (#3)", async () => {
     const packageJson = "./test/fixtures/cosmiconfig-array/package.json";
     await versionEverything({ packageJson });

@@ -37,13 +37,12 @@ import updateFile from "./app/update-file.js";
 
 /**
  * Updates the version number in specified files
- * @param  {VersionEverythingArgs | false} args An array of files, a single filename or an
- * object representation of a package.json file. May also be `false`, in which
- * case the function should return silently.
- * @returns {Promise<unknown[] | undefined>} Resolves with the per-file update
+ * @param  {VersionEverythingArgs} args An array of files, a single filename or an
+ * object representation of a package.json file.
+ * @returns {Promise<unknown[]>} Resolves with the per-file update
  * results; errors (invalid version, unreadable package.json, config load or
  * parse failures) reject the returned promise rather than throwing
- * synchronously. Resolves to `undefined` when `args` is `false`.
+ * synchronously.
  * @throws {Error} (as a rejection) when a listed file can't be read, parsed
  * or written. Every file is attempted, and all have finished, before the
  * Promise rejects.
@@ -52,9 +51,6 @@ import updateFile from "./app/update-file.js";
  * original errors.
  */
 export default async function (args = {}) {
-  if (args === false) {
-    return;
-  }
   /**
    * If packageJson is specified in args, use that or fail if it can't be loaded
    * Otherwise find the closest package.json file as always

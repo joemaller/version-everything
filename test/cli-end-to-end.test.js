@@ -84,6 +84,23 @@ describe("CLI end-to-end with number-like arguments", () => {
     expect(readFileSync(file, "utf8")).toBe("v3.4.5\n");
   });
 
+  // @link https://github.com/joemaller/version-everything/issues/65
+  test("A file that can't be parsed exits 1 with its name and no stack trace", () => {
+    const bad = path.join(dir, "malformed.json");
+    const good = path.join(dir, "file.txt");
+    writeFileSync(bad, '{"version":');
+    writeFileSync(good, "v1.2.3\n");
+
+    const result = runCli(["--quiet", "malformed.json", "file.txt"]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toMatch(
+      /^Unable to update malformed\.json: Unexpected end of JSON input$/,
+    );
+    expect(readFileSync(bad, "utf8")).toBe('{"version":');
+    expect(readFileSync(good, "utf8")).toBe("v3.4.5\n");
+  });
+
   // @link https://github.com/joemaller/version-everything/issues/60
   test("Without a package.json the CLI fails with a clear error", () => {
     const file = path.join(dir, "file.txt");
