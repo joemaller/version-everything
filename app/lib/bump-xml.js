@@ -236,20 +236,18 @@ export default (data, version, config) => {
     /**
      * A <version> element is handled from its children (attributes are kept):
      * - Empty: insert the new version as text. There is no old version.
-     * - Text or CDATA (with or without child elements): replace every semver
-     *   in the character data, in place. Other text and elements are kept.
-     *   The first semver replaced is the old version.
+     * - Text and CDATA: replace complete semvers within each direct node
+     *   in document order. The first semver replaced is the old version.
      * - Elements only: nothing to update, so it's left alone.
-     * - Both text and CDATA: not specified yet (#88), so it's left alone.
+     * @link https://github.com/joemaller/version-everything/issues/90
      */
     if (nodeName(child) === "version") {
       hasVersion = true;
       const children = /** @type {XmlNode[]} */ (child.version);
-      const hasText = children.some((n) => TEXT in n);
-      const hasCdataChild = children.some((n) => CDATA in n);
       if (!children.length) {
         children.push({ [TEXT]: version });
-      } else if (!(hasText && hasCdataChild)) {
+      } else {
+        const hasCdataChild = children.some((n) => CDATA in n);
         let firstSemver;
         children
           .flatMap((n) => (CDATA in n ? n[CDATA] : [n]))
@@ -262,8 +260,8 @@ export default (data, version, config) => {
               return version;
             });
             if (found) {
-              // Trim text so the builder can re-indent it. CDATA is literal.
-              n[TEXT] = hasText ? value.trim() : value;
+              // Keep literal CDATA and spaces separating it from adjacent text.
+              n[TEXT] = hasCdataChild ? value : value.trim();
             }
           });
         if (firstSemver) {

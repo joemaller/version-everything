@@ -61,7 +61,7 @@ A small Node.js CLI and library that writes one version string (from `package.js
   - Only semvers in text or CDATA are replaced; surrounding text is kept, and CDATA stays CDATA.
   - Empty elements get the new version.
   - Elements that contain only other elements are left alone.
-  - Mixed text plus CDATA is not updated.
+  - Mixed text and CDATA are updated node by node. Keep spaces at the boundaries and report the first semver replaced.
 - **Plain-text replacement** uses a replacer function, never a replacement string, so `$1` in matched text is never treated as replacement syntax. `semverRegex` is global — use it with `match`/`replace`, not `test`/`exec`.
 
 ## Workflow and release
