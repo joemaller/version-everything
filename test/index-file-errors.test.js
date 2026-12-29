@@ -1,5 +1,6 @@
 // @ts-check
 
+import { resolve } from "node:path";
 import fs from "fs-extra";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import versionEverything from "../index.js";
@@ -21,6 +22,51 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   process.chdir(cwd);
+});
+
+describe("Duplicate file paths (#66)", () => {
+  test("Writes each file once and returns results in first-seen order", async () => {
+    const before = await fs.readFile("file.md", "utf8");
+    const write = vi.spyOn(fs, "writeFile");
+    const results = await versionEverything({
+      version,
+      quiet: true,
+      files: [
+        "file.md",
+        "Dockerfile",
+        "file.md",
+        "./file.md",
+        resolve("file.md"),
+        "fil?.md",
+        "file.m?",
+      ],
+    });
+
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(results).toMatchObject([
+      { oldVersion: "5.6.7" },
+      { oldVersion: "1.2.3" },
+    ]);
+    expect(await fs.readFile("file.md", "utf8")).toBe(
+      before.replace("5.6.7", version),
+    );
+  });
+
+  test("Reports the first spelling of a missing file alongside other errors", async () => {
+    await expect(
+      versionEverything({
+        version,
+        quiet: true,
+        // @ts-expect-error invalid entries should still reach updateFile
+        files: ["./missing.txt", null, "missing.txt"],
+      }),
+    ).rejects.toMatchObject({
+      errors: [
+        { code: "ENOENT", path: "./missing.txt" },
+        { message: "A file argument is required." },
+      ],
+    });
+  });
 });
 
 describe("Files that can't be read (#86)", () => {

@@ -240,7 +240,7 @@ All keys are optional.
 
 Type: `array`
 
-An array containing the files which will be versioned.
+An array containing the files which will be versioned. After expanding globs, each distinct absolute path is processed once, in order of first appearance. For example, `["file.md", "./file.md", "*.md"]` updates `file.md` only once.
 
 ##### options.version
 
