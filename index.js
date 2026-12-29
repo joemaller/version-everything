@@ -1,5 +1,6 @@
 // @ts-check
 
+import { resolve } from "node:path";
 import { cosmiconfig } from "cosmiconfig";
 import { glob, hasMagic } from "glob";
 import { readPackageUpSync } from "read-package-up";
@@ -126,7 +127,7 @@ export default async function (args = {}) {
    * @type {string[]}
    */
   const fileList = [options?.files || []].flat();
-  const versionFiles = fileList.flatMap((f) => {
+  const expandedFiles = fileList.flatMap((f) => {
     if (typeof f !== "string" || !hasMagic(f)) {
       return f;
     }
@@ -137,6 +138,18 @@ export default async function (args = {}) {
     return matches;
   });
   delete options.files;
+
+  // Avoid concurrent writes to the same path. Keep the first spelling for
+  // error messages and let updateFile report invalid entries as usual.
+  // @link https://github.com/joemaller/version-everything/issues/66
+  const seen = new Set();
+  const versionFiles = expandedFiles.filter((file) => {
+    if (typeof file !== "string" || !file) return true;
+    const key = resolve(file);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   if (!versionFiles.length) {
     const source = configFile.filepath ? ` in ${configFile.filepath}` : "";
