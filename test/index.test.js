@@ -384,6 +384,57 @@ describe("Index file tests", () => {
     );
   });
 
+  /**
+   * Deduplicate expanded paths by resolved path while keeping the first
+   * original spelling.
+   * @link https://github.com/joemaller/version-everything/issues/66
+   */
+  describe("Deduplicate file paths (#66)", () => {
+    test("skips duplicate exact filenames", async () => {
+      await versionEverything({
+        version: "1.0.0",
+        files: ["fake.js", "fake.js"],
+      });
+      expect(updateFile).toHaveBeenCalledTimes(1);
+      expect(updateFile).toHaveBeenCalledWith(
+        "fake.js",
+        "1.0.0",
+        expect.anything(),
+      );
+    });
+
+    test("skips different path spellings pointing to the same file", async () => {
+      await versionEverything({
+        version: "1.0.0",
+        files: ["fake.js", "./fake.js", path.resolve("fake.js")],
+      });
+      expect(updateFile).toHaveBeenCalledTimes(1);
+      expect(updateFile).toHaveBeenCalledWith(
+        "fake.js",
+        "1.0.0",
+        expect.anything(),
+      );
+    });
+
+    test("deduplicates overlapping glob matches and explicit paths", async () => {
+      const cwd = process.cwd();
+      process.chdir("./test/fixtures/glob");
+      try {
+        await versionEverything({
+          version: "1.0.0",
+          files: ["**/block.json", "a/block.json"],
+        });
+      } finally {
+        process.chdir(cwd);
+      }
+      const calledWith = vi.mocked(updateFile).mock.calls.map((c) => c[0]);
+      expect(calledWith).toEqual([
+        path.join("a", "block.json"),
+        path.join("b", "block.json"),
+      ]);
+    });
+  });
+
   test("Run normally when args is true", async () => {
     // @ts-expect-error intentionally passes true (runtime treats it as empty args)
     await versionEverything(true);

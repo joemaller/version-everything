@@ -1,5 +1,6 @@
 // @ts-check
 
+import path from "node:path";
 import fs from "fs-extra";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import versionEverything from "../index.js";
@@ -110,5 +111,20 @@ describe("Files that can't be read (#86)", () => {
     expect(err.errors[0].code).toBe("ENOENT");
     expect(err.errors[0].path).toBe("missing-one.txt");
     expect(err.errors[1].path).toBe("missing-two.json");
+  });
+
+  // @link https://github.com/joemaller/version-everything/issues/66
+  test("Updates a file only once when passed via relative and absolute paths", async () => {
+    const before = await fs.readFile("file.json", "utf8");
+    const results = await versionEverything({
+      version,
+      quiet: true,
+      files: ["file.json", "./file.json", path.resolve("file.json")],
+    });
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ oldVersion: "44.33.22" });
+    expect(await fs.readFile("file.json", "utf8")).toBe(
+      before.replace(/\r\n/g, "\n").trimEnd().replace("44.33.22", version),
+    );
   });
 });
