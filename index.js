@@ -1,5 +1,6 @@
 // @ts-check
 
+import { resolve } from "node:path";
 import { cosmiconfig } from "cosmiconfig";
 import { glob, hasMagic } from "glob";
 import { readPackageUpSync } from "read-package-up";
@@ -126,7 +127,7 @@ export default async function (args = {}) {
    * @type {string[]}
    */
   const fileList = [options?.files || []].flat();
-  const versionFiles = fileList.flatMap((f) => {
+  const expandedFiles = fileList.flatMap((f) => {
     if (typeof f !== "string" || !hasMagic(f)) {
       return f;
     }
@@ -135,6 +136,23 @@ export default async function (args = {}) {
       log(`⚠️ No files matched "${f}"`);
     }
     return matches;
+  });
+
+  /**
+   * Deduplicate expanded paths by their resolved path so a file listed twice
+   * or reached via different spellings or overlapping globs is only updated
+   * once, avoiding concurrent writes to the same file. Keep the first
+   * original spelling for logging and error messages.
+   * @link https://github.com/joemaller/version-everything/issues/66
+   */
+  const seen = new Set();
+  const versionFiles = expandedFiles.filter((f) => {
+    const resolved = resolve(f);
+    if (seen.has(resolved)) {
+      return false;
+    }
+    seen.add(resolved);
+    return true;
   });
   delete options.files;
 
