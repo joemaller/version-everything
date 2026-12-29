@@ -569,13 +569,31 @@ describe("XML files", () => {
         expect(result.oldVersion).toBeUndefined();
       });
 
-      test("leaves mixed text and CDATA alone (not specified yet)", async () => {
+      test.each([
+        ["v<![CDATA[1.2.3]]>", `v<![CDATA[${newVersion}]]>`],
+        ["1.2.3 <![CDATA[build]]>", `${newVersion} <![CDATA[build]]>`],
+        ["<![CDATA[release ]]>1.2.3", `<![CDATA[release ]]>${newVersion}`],
+        ["1.2<![CDATA[.3]]> or 1.2.3", `1.2<![CDATA[.3]]> or ${newVersion}`],
+      ])(
+        "updates complete semvers in mixed content: %s (#90)",
+        async (input, expected) => {
+          const { result, actual } = await bump(
+            `<root><version>${input}</version></root>`,
+            { xml: { builder: { format: false } } },
+          );
+          expect(actual).toBe(`<root><version>${expected}</version></root>`);
+          expect(result.oldVersion).toBe("1.2.3");
+        },
+      );
+
+      test("updates text and CDATA in order, leaving nested versions alone (#90)", async () => {
         const { result, actual } = await bump(
-          "<root><version>1.2.3<![CDATA[1.2.3]]></version></root>",
+          "<root><version><![CDATA[ 1.2.3 ]]>and 4.5.6<extra>7.8.9</extra></version></root>",
         );
-        expect(actual).toMatch("<version>1.2.3<![CDATA[1.2.3]]>");
-        expect(actual).not.toMatch(newVersion);
-        expect(result.oldVersion).toBeUndefined();
+        expect(actual).toBe(
+          `<root>\n  <version><![CDATA[ ${newVersion} ]]>and ${newVersion}\n    <extra>7.8.9</extra>\n  </version>\n</root>`,
+        );
+        expect(result.oldVersion).toBe("1.2.3");
       });
     });
   });
